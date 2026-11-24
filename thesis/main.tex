@@ -383,11 +383,125 @@ ZMK & otwarte oprogramowanie klawiatur oparte na Zephyr RTOS \\
 \end{zawartosc}
 
 \section{PMIC nPM1300}\label{sec:pmic}
-% - BUCK2 = 3,3 V (VSET2 470k), BUCK1 off, VDDIO, I2C, GPIO0 przerwanie, GPIO1 LOADSW1.
-% - Ładowarka CC/CV, bez NTC (R13 0 Ω, firmware thermistor-ohms = 0), tryb Ship, ochrona przed odwrotną polaryzacją.
-% - Obliczenia: HD 'Blok PMIC: obliczenia' (tętnienia cewki, zakres regulacji, straty ładowarki, spadek na Q1).
-% - Tabela połączeń: HD 'Blok PMIC: połączenia'.
-\todo{Napisać.}
+% Źródła: HD 'Blok PMIC: połączenia / dobrane elementy / obliczenia', 'Firmware: ustawienia startowe', CL P12, A15, A17.
+% Strony w \cite odnoszą się do nPM1300 PS v1.3 (4490_483, 2026-03-02).
+
+Blok zasilania realizuje cztery funkcje: zasilanie układu z portu USB albo z ogniwa Li-Po z~automatycznym przełączaniem źródła, ładowanie ogniwa, wytworzenie stabilizowanej szyny \qty{3,3}{V} dla mikrokontrolera oraz przełączane zasilanie diody statusu. Wszystkie te funkcje zapewnia jeden układ, nPM1300-QEAA (U2, obudowa QFN-32), sterowany z~nRF52840 przez magistralę I2C. Wycinek schematu pokazano na rys.~\ref{fig:pmic-schemat}, a pełny schemat w~załączniku~\ref{app:schemat}.
+
+\begin{figure}[htbp]
+  \centering
+  \todo{Wstawić wycinek schematu: arkusz power, U2 z otoczeniem (L4, C27--C35, R10, R13, Q2, J2).}
+  \caption{Blok zasilania z~układem nPM1300 (arkusz \texttt{power} projektu \texttt{controller})}
+  \label{fig:pmic-schemat}
+\end{figure}
+
+Układ połączono według schematu referencyjnego producenta \cite[rys.~59, s.~161]{nordic-npm1300-ps}, ograniczonego do jednej przetwornicy. Najważniejsze ustawienia zebrano w~tab.~\ref{tab:pmic-param}.
+
+\begin{parametry}[Blok PMIC: przyjęte parametry]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+\textbf{Parametr} & \textbf{Wartość} & \textbf{Źródło ustawienia} \\
+\midrule
+BUCK1 & wyłączony & VSET1 do GND \\
+BUCK2 (VOUT2) & \qty{3,3}{V}, do \qty{200}{mA} & R10 \qty{470}{\kilo\ohm} na VSET2 \\
+Limit prądu VBUS & \qty{500}{mA} (domyślnie \qty{100}{mA}) & firmware \\
+Prąd ładowania & \qty{400}{mA} (sprzęt do \qty{800}{mA}) & firmware \\
+Napięcie końca ładowania & \qty{4,20}{V} & firmware \\
+Prąd końca ładowania & \qty{10}{\percent} prądu ładowania (\qty{40}{mA}) & firmware \\
+Limit prądu rozładowania & \qty{1}{A} & firmware \\
+Pomiar temperatury ogniwa & wyłączony (R13 \qty{0}{\ohm}) & sprzęt i firmware \\
+LOADSW1 & zasilanie diody WS2812B z~VSYS & GPIO1 \\
+LOADSW2, LDO, LED0--LED2 & nieużywane & -- \\
+\bottomrule
+\end{tabularx}
+\captionof{table}{Konfiguracja nPM1300 w~projekcie}\label{tab:pmic-param}
+\end{parametry}
+
+\subsection{Przetwornica BUCK2 i szyna 3,3 V}
+
+Napięcie startowe przetwornicy BUCK2 ustala rezystor na pinie VSET2, czytany raz przy włączeniu zasilania. Rezystancja z~zakresu \qtyrange{250}{500}{\kilo\ohm} daje \qty{3,3}{V} \cite[tab.~18, s.~50]{nordic-npm1300-ps}; zastosowano R10 = \qty{470}{\kilo\ohm}. Pin VSET1 zwarto do masy, co wyłącza BUCK1 \cite[tab.~17, s.~50]{nordic-npm1300-ps}. Dzięki temu szyna \qty{3,3}{V} pojawia się bez udziału oprogramowania: mikrokontroler startuje, zanim jakikolwiek rejestr PMIC zostanie zapisany. Firmware oznacza regulator jako \texttt{regulator-always-on}, żeby sterownik nie wyłączył zasilania własnego procesora.
+
+Elementy zewnętrzne przetwornicy dobrano według wymagań z~tab.~19 i~20 \cite[s.~51]{nordic-npm1300-ps}:
+\begin{itemize}
+  \item L4: APH252010T2R2M, \qty{2,2}{\micro\henry} $\pm$\qty{20}{\percent}, $I_{sat} = \qty{3}{A}$, DCR \qty{70}{\milli\ohm} (wymaganie: DCR $\le$ \qty{400}{\milli\ohm}, $I_{sat} > \qty{350}{mA}$);
+  \item C29 (wyjście) oraz C30, C31 (wejście PVDD/VSYS): \qty{10}{\micro\farad} X5R \qty{25}{V} 0603. Wymagana pojemność efektywna to co najmniej \qty{4}{\micro\farad} przy napięciu pracy; przy kondensatorze \qty{25}{V} pracującym przy \qty{3,3}{V} warunek ten jest spełniony z~zapasem, ale wartość należy potwierdzić na krzywej DC-bias producenta.
+\end{itemize}
+
+\paragraph{Tętnienia prądu cewki.} Najgorszy przypadek to najwyższe napięcie wejściowe (zasilanie z~USB, $V_{IN} \approx \qty{5,0}{V}$) i pełne obciążenie \qty{200}{mA} w~trybie PWM o~częstotliwości $f_{SW} = \qty{3,6}{MHz}$ \cite[s.~52]{nordic-npm1300-ps}:
+\begin{equation}
+  \Delta I_L = \frac{V_{OUT}\left(1 - \dfrac{V_{OUT}}{V_{IN}}\right)}{L \cdot f_{SW}}
+  = \frac{3{,}3 \cdot \left(1 - \dfrac{3{,}3}{5{,}0}\right)}{\qty{2,2}{\micro\henry} \cdot \qty{3,6}{MHz}} = \qty{0,142}{A},
+\end{equation}
+\begin{equation}
+  I_{L,pk} = I_{OUT} + \frac{\Delta I_L}{2} = \qty{0,200}{A} + \qty{0,071}{A} = \qty{0,271}{A}.
+\end{equation}
+Przy indukcyjności na dolnej granicy tolerancji (\qty{1,76}{\micro\henry}) szczyt rośnie do \qty{0,289}{A}, czyli poniżej \qty{10}{\percent} prądu nasycenia L4 i poniżej wymaganych \qty{350}{mA}.
+
+\paragraph{Obciążenie szyny.} Szyna \qty{3,3}{V} zasila wyłącznie nRF52840, VDDIO układu nPM1300, rezystory podciągające I2C oraz moduły na złączu J3 (budżet \qty{100}{mA}, podrozdz.~\ref{sec:interfejsy}). Największy pobór samego mikrokontrolera to \qty{16,4}{mA} przy nadawaniu z~mocą \qty{+8}{dBm} i~regulatorem DC/DC \cite[s.~61]{nordic-nrf52840-ps}, czyli ok. \qty{8}{\percent} wydajności przetwornicy. Dioda RGB i ewentualny silnik haptyki są zasilane z~VSYS, poza tą szyną.
+
+W trybie AUTO przetwornica przechodzi w~tryb histerezowy poniżej ok. \qty{40}{mA} obciążenia, a wraca do PWM powyżej \qty{90}{mA} \cite[s.~52]{nordic-npm1300-ps}. Klawiatura prawie cały czas pracuje więc w~trybie histerezowym, w~którym tętnienia wyjściowe wynoszą do \qty{50}{mVpp} wobec \qty{5}{mVpp} w~PWM. Nie jest to problemem dla nRF52840, który ma własny regulator REG1, ale wartość tę należy uwzględnić przy pomiarze tętnień (test Z2).
+
+\paragraph{Zakres regulacji.} Przetwornica obniżająca utrzymuje \qty{3,3}{V}, dopóki VSYS przewyższa napięcie wyjściowe o~spadek $V_{DROP\_OUT}$ (\qty{100}{mV} przy obciążeniu \qty{1}{mA} \cite[s.~51]{nordic-npm1300-ps}). Przy pracy z~baterii VSYS jest połączone z~VBAT przez klucz ładowarki o~rezystancji \qty{160}{\milli\ohm} \cite[tab.~16, s.~34]{nordic-npm1300-ps}, na którym przy kilkunastu miliamperach odkłada się kilka miliwoltów. Regulacja trwa więc do $V_{BAT} \approx \qty{3,4}{V}$; poniżej napięcie szyny podąża za baterią. nRF52840 w~konfiguracji VDD = VDDH pracuje od \qty{1,7}{V}, więc układ działa aż do odcięcia przez PMIC. Ustawienie BUCK2 na \qty{3,0}{V} (\qty{150}{\kilo\ohm} na VSET2) utrzymałoby regulację w~całym zakresie rozładowania; pozostawiono \qty{3,3}{V}, bo ta sama szyna jest wyprowadzona na złącze rozszerzeń J3.
+
+\paragraph{Rozcięcie szyny do pomiarów.} Między wyjściem przetwornicy (\texttt{+3V3\_BUCK}: L4, C29, VDDIO, rezystory podciągające I2C, J3) a zasilaniem mikrokontrolera (\texttt{+3V3\_NRF}) umieszczono zworę R3 \qty{0}{\ohm} 0603. Po jej wylutowaniu można uruchomić przetwornicę bez obciążenia przez nRF52840 i zmierzyć prąd samego mikrokontrolera. Pin VOUT2 jest jednocześnie wejściem sprzężenia zwrotnego i~kondensator C29 zostaje przy nim po obu stronach zwory, więc rozcięcie nie wpływa na regulację. Szczegóły punktów pomiarowych opisano w~załączniku~\ref{app:tp}.
+
+\subsection{Wejście VBUS i detekcja źródła USB-C}
+
+Pin VBUS przyjmuje napięcie do \qty{22}{V} bez uszkodzenia \cite[tab.~4, s.~17]{nordic-npm1300-ps}, a powyżej $V_{BUSOVP} = \qty{5,5}{V}$ układ odłącza VBUS od systemu \cite[s.~20, tab.~9, s.~22]{nordic-npm1300-ps}; klawiatura pracuje wtedy z~baterii. Koordynację z~zabezpieczeniami na daughterboardzie (PTC, TVS) opisano w~podrozdz.~\ref{sec:interfejsy}.
+
+Linie CC1 i CC2 gniazda USB-C doprowadzono do nPM1300 bezpośrednio, bez zewnętrznych rezystorów \qty{5,1}{\kilo\ohm}: układ ma wewnętrzne rezystory $R_d = \qty{5,1}{\kilo\ohm}$ i komparatory oceniające wydajność źródła, a producent wymaga połączenia tych pinów wprost ze złączem \cite[rozdz.~6.1.3, s.~20; tab.~9, s.~22]{nordic-npm1300-ps}. Wyjście VBUSOUT (chronione napięcie VBUS) zasila pin VBUS mikrokontrolera, który dzięki temu wykrywa podłączenie kabla i uruchamia swój regulator USB.
+
+Domyślny limit prądu pobieranego z~VBUS wynosi \qty{100}{mA} \cite[s.~20; rejestr VBUSINILIMSTARTUP, s.~25]{nordic-npm1300-ps}. Firmware zapisuje przy starcie \qty{500}{mA}, bezpieczne dla każdego portu USB 2.0. Po odłączeniu kabla układ wraca do wartości z~rejestru VBUSINILIMSTARTUP \cite[s.~24]{nordic-npm1300-ps}, a ponieważ to właśnie ten rejestr zapisuje sterownik Zephyr, limit \qty{500}{mA} obowiązuje także po ponownym podłączeniu. Wynikają z~tego dwa ograniczenia:
+\begin{itemize}
+  \item do pierwszego uruchomienia firmware (np. przy pustym układzie albo w~bootloaderze bez obsługi PMIC) z~USB pobierane jest najwyżej \qty{100}{mA};
+  \item ładowanie prądem \qty{800}{mA}, na które zwymiarowano sprzęt, wymaga limitu VBUS powyżej \qty{800}{mA}, czyli źródła USB-C o~wydajności \qty{1,5}{A} lub \qty{3}{A} wykrytej na liniach CC i własnego modułu firmware, który odczyta wynik detekcji. Sterownik w~Zephyr~4.1 tego nie robi.
+\end{itemize}
+
+\subsection{Ładowarka i ogniwo}
+
+Ładowarka liniowa nPM1300 realizuje profil podtrzymanie -- stały prąd -- stałe napięcie (CC/CV) z~zakończeniem i ponownym ładowaniem \cite[rozdz.~6.2, s.~27]{nordic-npm1300-ps}. Prąd ładowania ustawia się w~zakresie \qtyrange{32}{800}{mA} co \qty{2}{mA} \cite[s.~28]{nordic-npm1300-ps}. Ogniwo innCraft 603443 (\qty{950}{mAh}, \qty{4,2}{V}, z~układem PCM) ładowane jest prądem \qty{400}{mA}, tj. ok. \qty{0,4}{C}. Wartość leży między ładowaniem standardowym \qty{0,2}{C} a~maksymalnym \qty{1}{C} z~karty ogniwa.\todo{Dodać kartę ogniwa 603443 do bibliografii i sprawdzić 0,2 C / 1 C / 0--45 °C.} Faza stałego prądu trwa najwyżej
+\begin{equation}
+  t_{CC} \le \frac{Q}{I_{CHG}} = \frac{\qty{950}{mAh}}{\qty{400}{mA}} \approx \qty{2,4}{h},
+\end{equation}
+więc pełne ładowanie razem z~fazą stałego napięcia mieści się w~limicie czasu ładowarki $t_{OUTCHARGE} = \qty{7}{h}$ \cite[tab.~16, s.~35]{nordic-npm1300-ps}. Rzeczywisty czas ładowania zostanie zmierzony w~teście Ł1.
+
+\paragraph{Straty cieplne.} Ładowarka liniowa rozprasza różnicę napięć między VSYS (przy zasilaniu z~USB ok. $V_{BUS}$) a~ogniwem. Najgorszy przypadek to $V_{BUS} = \qty{5,0}{V}$ i rozładowane ogniwo $V_{BAT} = \qty{3,0}{V}$. Dla rezystancji termicznej $R_{\theta JA} = \qty{24,2}{\celsius\per\watt}$ (JESD51-7, \cite[tab.~7, s.~18]{nordic-npm1300-ps}):
+\begin{equation}
+  P = (V_{BUS} - V_{BAT}) \cdot I_{CHG}, \qquad \Delta T = P \cdot R_{\theta JA}.
+\end{equation}
+Przy \qty{400}{mA} daje to \qty{0,8}{W} i przyrost temperatury ok. \qty{19}{K}, a przy \qty{800}{mA} \qty{1,6}{W} i ok. \qty{39}{K}. $R_{\theta JA}$ z~karty dotyczy płytki testowej JESD51-7, więc rzeczywisty przyrost na płytce controllera zostanie zmierzony (test Ł2). Niezależnie od tego ładowanie zatrzymuje się przy temperaturze struktury \qty{110}{\celsius} i wznawia przy \qty{100}{\celsius} \cite[tab.~16, s.~34--35]{nordic-npm1300-ps}.
+
+\paragraph{Brak termistora ogniwa.} Dostępne ogniwo 603443 ma tylko dwa przewody, bez termistora NTC. Pin NTC zwarto do masy zworą R13 \qty{0}{\ohm}, a w~firmware ustawiono \texttt{thermistor-ohms = 0}, co wyłącza pomiar temperatury ogniwa i regulację według JEITA \cite[rozdz.~6.2.4, s.~29]{nordic-npm1300-ps}. Złącze J2 pozostało trzypinowe (1: plus ogniwa, 2: NTC, 3: minus), więc ogniwo z~termistorem można podłączyć bez zmiany płytki, wylutowując R13.
+
+\begin{uwaga}[Konsekwencja braku NTC]
+Ładowarka nie kontroluje temperatury ogniwa (dopuszczalny zakres ładowania 0--\qty{45}{\celsius}). Producent nPM1300 wymaga, by pakiet bez termistora miał bezpiecznik termiczny \cite[rozdz.~3.4, s.~13]{nordic-npm1300-ps}; karta ogniwa 603443 go nie potwierdza. Ochronę zapewniają wtedy tylko układ PCM ogniwa, ograniczenie temperatury struktury nPM1300 i umiarkowany prąd ładowania \qty{0,4}{C}. W~prototypie jest to akceptowalne, w~wersji docelowej należy wrócić do ogniwa z~NTC.
+\end{uwaga}
+
+\paragraph{Odcięcie przy rozładowaniu.} Domyślny próg wyłączenia systemu VSYSPOF wynosi \qty{2,7}{V} \cite[tab.~29, s.~114]{nordic-npm1300-ps}, a karta ogniwa podaje napięcie odcięcia \qty{3,0}{V}. Przy domyślnym progu ogniwo chroni dopiero jego układ PCM; podniesienie progu do \qty{3,0}{V} wymaga zapisu rejestru we własnym kodzie (rozdz.~\ref{ch:firmware}).
+
+\paragraph{Ochrona przed odwrotną polaryzacją.} Między złączem J2 a pinem VBAT włączono tranzystor P-MOSFET Q2 (AO3401A) z~drenem od strony złącza, źródłem do VBAT i bramką do masy. Przy poprawnej polaryzacji prąd początkowo płynie przez diodę podłożową, po czym $V_{GS} \approx -V_{BAT}$ włącza kanał. Przy odwróconym ogniwie bramka jest dodatnia względem źródła, kanał pozostaje wyłączony, a dioda podłożowa jest spolaryzowana zaporowo. Dla rozładowanego ogniwa $V_{GS} \approx \qty{-3}{V}$, więc obowiązuje parametr z~karty $R_{DS(on)} \le \qty{85}{\milli\ohm}$ przy $V_{GS} = \qty{-2,5}{V}$.\todo{Dodać kartę AO3401A do bibliografii.} Spadek napięcia wynosi
+\begin{equation}
+  \Delta V_{Q2} = I_{CHG} \cdot R_{DS(on)} = \qty{0,4}{A} \cdot \qty{0,085}{\ohm} = \qty{34}{mV}
+\end{equation}
+przy \qty{400}{mA} i \qty{68}{mV} przy \qty{800}{mA}. Ładowarka reguluje napięcie na pinie VBAT, a nie na ogniwie, więc ten spadek przesuwa przejście do fazy CV na wcześniej. Pod koniec ładowania prąd maleje do \qty{40}{mA} i spadek do ok. \qty{3}{mV}, więc ogniwo dochodzi do \qty{4,2}{V}. Wcześniej rozważany tranzystor PMZB350UPE (\qty{450}{\milli\ohm}) dawał \qty{0,18}{V} przy \qty{400}{mA}, co wyraźnie wydłużałoby ładowanie.
+
+\subsection{Interfejs sterujący, przełącznik obciążenia i tryb Ship}
+
+nPM1300 jest sterowany przez I2C (TWI) pod adresem 7-bitowym \texttt{0x6B} \cite[rozdz.~7.6, s.~125]{nordic-npm1300-ps}. Magistrala ma rezystory podciągające \qty{4,7}{\kilo\ohm} (R11, R12), których dobór opisano w~podrozdz.~\ref{sec:interfejsy}. Pin VDDIO, zasilający interfejs TWI i GPIO układu, podłączono do wyjścia przetwornicy przed zworą R3 (\texttt{+3V3\_BUCK}), zgodnie z~zaleceniem producenta. Dzięki temu komunikacja z~PMIC działa także przy wylutowanej zworze, np. przy zasilaniu mikrokontrolera z~zewnętrznego źródła podczas pomiarów.
+
+Dwa piny GPIO nPM1300 łączą się z~mikrokontrolerem:
+\begin{itemize}
+  \item GPIO0 (pin 7) pracuje jako wyjście przerwania i zgłasza zdarzenia VBUS, detekcji CC i ładowarki \cite[rozdz.~6.6, s.~89--92]{nordic-npm1300-ps}; podłączony do P0.17 (\texttt{PMIC\_INT});
+  \item GPIO1 (pin 8) jest wejściem sterującym przełącznikiem LOADSW1 (\texttt{LED\_EN}); ZMK steruje nim jak zwykłym wyjściem GPIO w~module \texttt{zmk,ext-power-generic}.
+\end{itemize}
+LOADSW1 (wejście LSIN1 z~VSYS, wyjście LSOUT1 z~C33 \qty{1}{\micro\farad}) przenosi do \qty{100}{mA} \cite[tab.~22, s.~75]{nordic-npm1300-ps} i zasila diodę WS2812B-2020-V6. Dioda pobiera prąd także wtedy, gdy nie świeci, dlatego przy pracy z~baterii firmware może całkowicie odciąć jej zasilanie (test E3). Nieużywany przełącznik LOADSW2 ma wejście i wyjście zwarte do masy \cite[rys.~61, s.~162]{nordic-npm1300-ps}.
+
+Pin SHPHLD pozostawiono niepodłączony (wewnętrzny pull-up \qty{50}{\kilo\ohm} \cite[tab.~32, s.~122]{nordic-npm1300-ps}), wyprowadzony tylko na punkt testowy TP1. W~trybie Ship prąd pobierany z~ogniwa spada do \qty{370}{nA} \cite[tab.~3, s.~16]{nordic-npm1300-ps}. Bez przycisku na SHPHLD z~tego trybu wychodzi się wyłącznie przez podanie napięcia na VBUS \cite[rozdz.~7.4, s.~121]{nordic-npm1300-ps}, czyli podłączenie kabla USB. Tryb ten służy do przechowywania i transportu klawiatury, nie do codziennego usypiania.
+
+\subsection{Weryfikacja na prototypie}
+
+Założenia tego podrozdziału weryfikują testy opisane w~rozdz.~\ref{ch:badania}: Z1 (start BUCK2 bez obciążenia, \qty{3,3}{V} $\pm$\qty{5}{\percent}), Z2 i Z3 (tętnienia i sprawność przetwornicy), Z4 (odwrotna polaryzacja ogniwa i spadek na Q2), Z5 (LOADSW1), Z6 (prąd w~trybie Ship), Z7 (zakres regulacji przy rozładowaniu), Ł1 (profil i czas ładowania), Ł2 (temperatura nPM1300 przy \qty{400}{mA} i \qty{800}{mA}) oraz Ł3 (detekcja źródła i limit VBUS).
 
 \section{MCU nRF52840}\label{sec:mcu}
 % - Konfiguracja 5 (VDD = VDDH, REG1 DC/DC), odsprzęganie, HFXO/LFXO, SWD TC2030, RESET, SWO.
