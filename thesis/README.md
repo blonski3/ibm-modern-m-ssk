@@ -2,11 +2,11 @@
 
 Struktura:
 
-- `main.tex`: preambuła i kolejność rozdziałów
-- `title.tex`: strona tytułowa (TYMCZASOWA, do podmiany na szablon WEFiM)
-- `chapters/NN-nazwa.tex`: rozdziały; w komentarzach `% -` jest plan treści każdej sekcji
+- `main.tex`: CAŁA praca w jednym pliku: na górze ustawienia (pakiety, czcionka, wygląd), dane do strony tytułowej (makra `\tytulPracy`, `\autorPracy`, `\opiekunPracy`, ...), a od `\begin{document}` tekst po kolei: strona tytułowa, streszczenia, skróty, rozdziały 1-8, literatura, załączniki. Bloki oddzielone komentarzami `% ===== ROZDZIAŁ ... =====`.
 - `figures/`: rysunki (PDF/PNG), `bib/bibliografia.bib`: bibliografia (biblatex + biber, styl IEEE)
 - wynik: `build/main.pdf` (katalog `build/` jest ignorowany przez git)
+
+Nawigacja w VS Code: ikona TeX na lewym pasku -> Structure (drzewko rozdziałów, klik przenosi do miejsca w pliku), albo Ctrl+Shift+O.
 
 ## Kompilacja
 

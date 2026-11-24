@@ -1,5 +1,7 @@
 % Praca inżynierska: Opracowanie i wykonanie układu sterującego klawiaturą mechaniczną
 % Kompilacja: latexmk (pdflatex + biber, konfiguracja w latexmkrc), wynik w build/main.pdf
+% Cały tekst pracy jest w tym pliku: ustawienia na górze, treść od \begin{document}.
+% Nawigacja w VS Code: panel TeX (ikona TeX po lewej) -> Structure, albo Ctrl+Shift+O.
 %
 % Format: wytyczne WEFiM (struktura, druk dwustronny, wzór strony tytułowej W12N "close enough"),
 % styl dokumentacji technicznej: Carlito (odpowiednik Calibri), nagłówki z linią, ramki uwag.
@@ -169,32 +171,404 @@
 
 % --- Część wstępna (kolejność wg wytycznych WEFiM) ---
 \pagenumbering{roman}
-\input{title}                      % 1. strona tytułowa (+ pusta strona z tyłu)
-\input{chapters/00-streszczenie}   % 2.-3. streszczenie PL i EN
-% \input{chapters/00-podziekowania} % 4. podziękowania (opcjonalnie)
-\tableofcontents                   % 5. spis treści
-\input{chapters/00-skroty}         % 6. wykaz skrótów i oznaczeń
+
+% =========================================================================
+% STRONA TYTUŁOWA (dane zmieniasz w makrach na górze pliku)
+% =========================================================================
+% Strona tytułowa w układzie wzoru W12N (inz_pl_w12n.docx), "close enough".
+% Dane w main.tex: \tytulPracy, \autorPracy, \opiekunPracy, \kierunekStudiow, \specjalnosc, \rokPracy.
+\begin{titlepage}
+  \newgeometry{top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm}
+  \linespread{1.0}\selectfont
+  \centering
+  {\fontsize{16}{20}\selectfont\textbf{Politechnika Wrocławska}\\[1mm]
+   Wydział Elektroniki, Fotoniki i Mikrosystemów\par}
+  \vspace{2mm}\rule{\textwidth}{1.5pt}\par
+  \vspace{4mm}
+  {\raggedright\fontsize{14}{18}\selectfont
+   Kierunek studiów: \kierunekStudiow\par
+   \if\relax\detokenize\expandafter{\specjalnosc}\relax\else Specjalność: \specjalnosc\par\fi}
+  \vfill
+  {\fontsize{32}{40}\selectfont PRACA DYPLOMOWA\\[2mm] INŻYNIERSKA\par}
+  \vfill
+  {\fontsize{16}{22}\selectfont \tytulPracy\par}
+  \vfill
+  {\fontsize{14}{18}\selectfont Autor:\\[3mm] \autorPracy\par}
+  \vspace{12mm}
+  {\fontsize{14}{18}\selectfont Opiekun:\\[3mm] \opiekunPracy\par}
+  \vfill\vfill
+  \rule{\textwidth}{1.5pt}\par
+  \vspace{2mm}
+  {\fontsize{16}{20}\selectfont Wrocław \rokPracy\par}
+  \restoregeometry
+\end{titlepage}
+
+% =========================================================================
+% STRESZCZENIE I ABSTRACT (identyczne jak w USOS-APD)
+% =========================================================================
+% Streszczenie PL i EN na jednej stronie (wzór W12N). MUSZĄ być identyczne z tymi w USOS-APD.
+% Pisać na końcu, ok. 150-200 słów każde. Słowa kluczowe: 3-6.
+\cleardoublepage
+\thispagestyle{empty}
+\section*{Streszczenie}
+\todo{Napisać na końcu: cel, co powstało (controller MB + DB, membrana FPC, firmware ZMK), 2--3 liczby z rozdz. 7.}
+
+\medskip
+\noindent\textbf{Słowa kluczowe:} klawiatura mechaniczna, IBM Model M, Bluetooth Low Energy, nRF52840, nPM1300, ZMK
+
+\vspace{2cm}
+\section*{Abstract}
+\todo{Write at the end.}
+
+\medskip
+\noindent\textbf{Keywords:} mechanical keyboard, IBM Model M, Bluetooth Low Energy, nRF52840, nPM1300, ZMK
+
+% --- Podziękowania (opcjonalnie): odkomentuj ---
+% \cleardoublepage
+% \chapter*{Podziękowania}
+% Tekst podziękowań.
+
+\tableofcontents
+
+% =========================================================================
+% WYKAZ SKRÓTÓW I OZNACZEŃ
+% =========================================================================
+% Wykaz skrótów i oznaczeń (wytyczne WEFiM, p. 6). Dopisywać na bieżąco, alfabetycznie.
+\chapter*{Wykaz skrótów i oznaczeń}
+\addcontentsline{toc}{chapter}{Wykaz skrótów i oznaczeń}
+\markboth{Wykaz skrótów i oznaczeń}{Wykaz skrótów i oznaczeń}
+
+\begin{longtable}{@{}p{0.22\textwidth}p{0.74\textwidth}@{}}
+\toprule
+\naglowek \textbf{Skrót} & \textbf{Znaczenie} \\
+\midrule
+\endhead
+BLE & Bluetooth Low Energy \\
+BOM & \textit{Bill of Materials}, wykaz elementów \\
+CC/CV & \textit{Constant Current / Constant Voltage}, tryb ładowania ogniwa \\
+CPWG & \textit{Coplanar Waveguide with Ground}, falowód koplanarny z masą \\
+DB & \textit{Daughterboard}, płytka z gniazdem USB-C \\
+FPC & \textit{Flexible Printed Circuit}, obwód drukowany elastyczny \\
+GPIO & \textit{General Purpose Input/Output} \\
+HID & \textit{Human Interface Device} \\
+MB & \textit{Mainboard}, płytka główna \\
+MCU & \textit{Microcontroller Unit}, mikrokontroler \\
+NKRO & \textit{N-Key Rollover}, niezależna rejestracja dowolnej liczby klawiszy \\
+NTC & termistor o ujemnym współczynniku temperaturowym \\
+PCB & \textit{Printed Circuit Board}, obwód drukowany \\
+PMIC & \textit{Power Management Integrated Circuit} \\
+RF & \textit{Radio Frequency} \\
+SWD & \textit{Serial Wire Debug} \\
+USB & \textit{Universal Serial Bus} \\
+ZMK & otwarte oprogramowanie klawiatur oparte na Zephyr RTOS \\
+\bottomrule
+\end{longtable}
+\todo{Uzupełniać przy pisaniu rozdziałów.}
+
 \ifrobocza\listoftodos[Do zrobienia (lista robocza)]\fi
 
-% --- Treść ---
 \cleardoublepage
 \pagenumbering{arabic}
-\input{chapters/01-wstep}
-\input{chapters/02-analiza}
-\input{chapters/03-wymagania}
-\input{chapters/04-elektronika}
-\input{chapters/05-mechanika}
-\input{chapters/06-oprogramowanie}
-\input{chapters/07-badania}
-\input{chapters/08-podsumowanie}
 
-% --- Literatura i dodatki ---
+% =========================================================================
+% ROZDZIAŁ 1. WSTĘP
+% =========================================================================
+\chapter{Wstęp}\label{ch:wstep}
+% Ok. 2-3 strony. Pisać pod koniec, gdy reszta jest gotowa.
+\begin{zawartosc}
+  \item Skąd pomysł: IBM Model M SSK jako klasyczna klawiatura buckling spring, której brakuje łączności bezprzewodowej, USB-C i NKRO.
+  \item Główne założenie: drop-in replacement, czyli nowa elektronika bez ingerencji w obudowę i mechanizm przełączników.
+  \item Cel pracy w jednym zdaniu i cele szczegółowe: projekt i wykonanie układu sterującego, membrana z diodami, firmware, weryfikacja pomiarowa.
+  \item Zakres: co jest w pracy, a co zostaje jako kierunek rozwoju (moduły przez J3).
+  \item Krótki opis, co jest w kolejnych rozdziałach.
+\end{zawartosc}
+
+\section{Motywacja}\label{sec:motywacja}
+% - Model M jako klasyk (buckling spring); brak bezprzewodowości i USB-C w oryginale.
+% - Założenie (notatnik 28.10): pełna kompatybilność z oryginalnym mechanizmem, drop-in replacement.
+\todo{Napisać.}
+
+\section{Cel i zakres pracy}\label{sec:cel}
+% Osobny punkt "Cel pracy" wg wytycznych WEFiM.
+% - Cel jednym zdaniem + cele szczegółowe: projekt elektroniki, wykonanie PCB, membrana, firmware, weryfikacja pomiarowa.
+% - Zakres: co jest w pracy, co jest kierunkiem rozwoju (moduły przez J3).
+\todo{Napisać.}
+
+\section{Układ pracy}\label{sec:uklad}
+% - Akapit: co jest w kolejnych rozdziałach.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 2. ANALIZA PROBLEMU I PRZEGLĄD ROZWIĄZAŃ
+% =========================================================================
+\chapter{Analiza problemu i przegląd rozwiązań}\label{ch:analiza}
+% Ok. 8-10 stron. Wymaga zebrania źródeł i zdjęć z rozbiórki.
+\begin{zawartosc}
+  \item Budowa Model M SSK: mechanizm buckling spring, stalowa płyta, trójwarstwowa membrana, oryginalny kontroler (zdjęcia z rozbiórki).
+  \item Jak działa matryca klawiszy i skąd ghosting oraz masking; dlaczego dioda na każdym klawiszu daje NKRO, a oryginalna membrana tego nie umożliwia.
+  \item Przegląd istniejących kontrolerów zastępczych dla Model M i ich porównanie w tabeli; jakiej luki nie wypełniają.
+  \item Łączność w klawiaturach: USB HID i Bluetooth Low Energy (HID over GATT), kompromis opóźnienie vs pobór energii.
+  \item Oprogramowanie klawiatur QMK i ZMK oraz uzasadnienie wyboru ZMK.
+\end{zawartosc}
+
+\section{Konstrukcja IBM Model M SSK}\label{sec:modelm}
+% - Buckling spring over membrane, stalowa płyta, układ SSK, oryginalny kontroler.
+% - Membrana: dwie warstwy przewodzące + spacer; ogony; bolt-mod. Zdjęcia własne.
+% - Źródło: patent IBM US 4,118,611 (buckling spring).
+\todo{Napisać.}
+
+\section{Matryca membranowa: ghosting, masking, NKRO}\label{sec:matryca}
+% - Skanowanie wiersz/kolumna: 6 + 17 = 23 GPIO zamiast 88 wejść.
+% - Rysunek prostokąta 2x2: ghosting, masking; dioda na klawisz daje NKRO.
+% - Oryginalna membrana bez diod -> decyzja o własnej membranie.
+\todo{Napisać.}
+
+\section{Istniejące kontrolery zastępcze i ich porównanie}\label{sec:kontrolery}
+% - Oryginalny kontroler, otwarte zamienniki (Teensy/ATmega32U4), FSSK (reference/fssk-v1.00).
+% - Tabela: MCU, przewód/bezprzewodowo, NKRO, ingerencja w obudowę, otwartość.
+% - Wniosek: brak bezprzewodowego drop-in z NKRO.
+\todo{Napisać.}
+
+\section{Łączność bezprzewodowa w klawiaturach}\label{sec:ble}
+% - BLE HID over GATT, interwał połączenia vs opóźnienie vs prąd; USB HID; dongle 2,4 GHz krótko.
+\todo{Napisać.}
+
+\section{Oprogramowanie klawiatur: QMK, ZMK}\label{sec:qmkzmk}
+% - QMK vs ZMK (Zephyr, BLE, devicetree, MIT); uzasadnienie wyboru: HD 'Firmware: ZMK na Zephyr 4.1'.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 3. WYMAGANIA I KONCEPCJA SYSTEMU
+% =========================================================================
+\chapter{Wymagania i koncepcja systemu}\label{ch:wymagania}
+% Ok. 5-7 stron. Materiał: HD 'Założenia architektoniczne'.
+\begin{zawartosc}
+  \item Lista wymagań funkcjonalnych i niefunkcjonalnych w tabeli z numerami (weryfikowane w rozdz. 7).
+  \item Architektura systemu na schemacie blokowym: płytka główna (MB), daughterboard z USB-C (DB), dwie folie membrany, ogniwo Li-Po.
+  \item Wybór kluczowych układów (nRF52840, nPM1300) z porównaniem alternatyw i uzasadnieniem: bare chip zamiast modułu, PMIC zamiast osobnej ładowarki i regulatora.
+  \item Wstępne bilanse: liczba GPIO, budżet prądowy szyny 3,3 V, szacowany czas pracy z danych katalogowych.
+\end{zawartosc}
+
+\section{Wymagania funkcjonalne oraz niefunkcjonalne}\label{sec:wymagania}
+% - Tabela W1..Wn, każde wymaganie weryfikowane w sekcji 7.7.
+% - Funkcjonalne: BLE + USB HID, NKRO, ładowanie z USB-C, dioda statusu, SWD, raport baterii.
+% - Niefunkcjonalne: drop-in, czas pracy (wartość do ustalenia), produkcja JLC, koszt, rozszerzalność (J3).
+\todo{Napisać.}
+
+\section{Architektura systemu}\label{sec:architektura}
+% - Schemat blokowy: MB, DB, łącze 1x10, membrana (J4, J7), ogniwo (J2). Główny rysunek pracy.
+% - Podział na płytki i projekty KiCada (CL A2).
+\todo{Napisać.}
+
+\section{Wybór układów}\label{sec:wybor}
+% - MCU: nRF52840 bare chip vs moduł; tabela alternatyw.
+% - PMIC: nPM1300 vs ładowarka + LDO/buck; tabela alternatyw.
+% - Ogniwo i złącze (CL A26, A27, P11).
+% - Budżet: GPIO (HD 'Przydział GPIO'), prąd szyny 3,3 V (HD 'Obciążenie szyny 3,3 V'), szacunek czasu pracy.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 4. PROJEKT UKŁADU ELEKTRONICZNEGO
+% =========================================================================
+\chapter{Projekt układu elektronicznego}\label{ch:elektronika}
+% Ok. 18-22 stron. Rytm każdej sekcji: wymagania bloku -> wycinek schematu -> dobór elementów
+% -> obliczenia ze wzorem i referencją do datasheetu -> co weryfikuje rozdz. 7.
+\begin{zawartosc}
+  \item Zasilanie: nPM1300 (BUCK2 3,3 V, ładowarka CC/CV, LOADSW1, tryb Ship), ochrona przed odwrotną polaryzacją; ogniwo bez NTC (R13 0 Ω zamiast termistora) i konsekwencje tej decyzji.
+  \item Mikrokontroler nRF52840: konfiguracja zasilania, odsprzęganie, kwarce z obliczeniem pojemności obciążenia, programowanie SWD, przydział GPIO.
+  \item Tor radiowy: dopasowanie anteny, linia 50 Ω (CPWG) na wybranym stackupie, antena w obudowie ze stalową płytą.
+  \item Interfejsy: USB-C z zabezpieczeniami, łącze MB-DB, I2C, złącze rozszerzeń J3, dioda statusu.
+  \item Membrana FPC: matryca 6 x 17 col2row, folia ROW (2 warstwy, z diodami) i folia COL (1 warstwa) na oryginalnym spacerze, złącza J4/J7.
+  \item Projekt PCB (4 warstwy, rozmieszczenie, pętle prądowe, punkty pomiarowe) oraz BOM, koszt i produkcja w JLC (controller zamówiony 16.11, membrana 23.11).
+\end{zawartosc}
+
+\section{PMIC nPM1300}\label{sec:pmic}
+% - BUCK2 = 3,3 V (VSET2 470k), BUCK1 off, VDDIO, I2C, GPIO0 przerwanie, GPIO1 LOADSW1.
+% - Ładowarka CC/CV, bez NTC (R13 0 Ω, firmware thermistor-ohms = 0), tryb Ship, ochrona przed odwrotną polaryzacją.
+% - Obliczenia: HD 'Blok PMIC: obliczenia' (tętnienia cewki, zakres regulacji, straty ładowarki, spadek na Q1).
+% - Tabela połączeń: HD 'Blok PMIC: połączenia'.
+\todo{Napisać.}
+
+\section{MCU nRF52840}\label{sec:mcu}
+% - Konfiguracja 5 (VDD = VDDH, REG1 DC/DC), odsprzęganie, HFXO/LFXO, SWD TC2030, RESET, SWO.
+% - Obliczenia: HD 'Obliczenia: obciążenie kwarców' (historia błędnego CL, CL M1).
+% - Przydział GPIO: HD 'Przydział GPIO', CL M7.
+\todo{Napisać.}
+
+\section{Tor RF}\label{sec:rf}
+% - Dopasowanie 4-elementowe z config 7, U.FL, antena w obudowie ze stalową płytą.
+% - CPWG 50 Ohm na JLC04121H-3313: 0,135/0,15 mm (CL A30, HD 'PCB: stackup'); L1 Murata (CL A19).
+\todo{Napisać.}
+
+\section{Interfejsy}\label{sec:interfejsy}
+% - USB-C bez 5,1k, ESD, koordynacja zabezpieczeń VBUS (HD).
+% - Łącze MB-DB 1x10 i pinout; I2C pull-upy (HD 'Obliczenie: pull-upy I2C').
+% - J3 (HD 'Smart features'), dioda WS2812B przez LOADSW1 (HD 'Dioda statusu').
+\todo{Napisać.}
+
+\section{Matryca klawiszy i membrana FPC}\label{sec:membrana}
+% - Matryca 6x17, col2row, dioda na klawisz, J4 (18) i J7 (6) (HD 'Złącza matrycy').
+% - Folia ROW 2L z diodami + folia COL 1L na oryginalnym spacerze (hardware/membrane, zamówione 23.11, production/membrane).
+\todo{Napisać.}
+
+\section{Projekt PCB}\label{sec:pcb}
+% - Stackup 4L 1,2 mm (CL A24), rozmieszczenie, pętla BUCK2 i NT1 (CL A22), via-in-pad POFV (A18, A25).
+% - Reguły DRC (A29), TP i R3 (A15, A28), DB wyłamywany. Widoki warstw, render 3D.
+\todo{Napisać.}
+
+\section{BOM, koszt i produkcja}\label{sec:bom}
+% - JLC Basic vs Extended (HD 'BOM pod montaż JLC'), części lutowane ręcznie (U2, J3, J5).
+% - Zamówienie rev A (CL A31), tabela kosztów.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 5. KONSTRUKCJA MECHANICZNA I MONTAŻ
+% =========================================================================
+\chapter{Konstrukcja mechaniczna i montaż}\label{ch:mechanika}
+% Wersja skrócona, ok. 2-4 strony. Jeśli materiału za mało: przenieść do 4.8 'Integracja mechaniczna'.
+\begin{zawartosc}
+  \item Rozmieszczenie płytek w obudowie Model M na podstawie modelu w Onshape.
+  \item Mocowanie daughterboardu z gniazdem USB-C.
+  \item Drukowany koszyk ogniwa przykręcany do PCB.
+  \item Montaż nowej membrany na oryginalnym spacerze i bolt-mod.
+\end{zawartosc}
+
+\section{Umieszczenie w obudowie}\label{sec:obudowa}
+% - Model Onshape, położenie MB i DB, gniazdo USB. Zrzuty z Onshape.
+\todo{Napisać.}
+
+\section{Uchwyt daughterboardu}\label{sec:uchwytdb}
+% - Koncepcja; wykonanie po obronie.
+\todo{Napisać.}
+
+\section{Koszyk baterii}\label{sec:koszyk}
+% - Koncepcja v5 (bateria/koszyk-wymiary.md), otwory w PCB (CL A27).
+\todo{Napisać.}
+
+\section{Montaż membrany i bolt-mod}\label{sec:boltmod}
+% - Procedura i stan.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 6. OPROGRAMOWANIE
+% =========================================================================
+\chapter{Oprogramowanie}\label{ch:firmware}
+% Ok. 5-7 stron. Repo zmk-config (CL F5): płytka ibm_m_ssk, boards/blonski3/ibm_m_ssk.
+\begin{zawartosc}
+  \item Firmware ZMK na Zephyrze 4.1: własna definicja płytki (HWMv2), devicetree, skanowanie matrycy col2row 17 x 6, tryby USB i BLE.
+  \item Obsługa nPM1300: parametry ładowania, regulator, LOADSW1, przerwanie; praca bez NTC.
+  \item Raportowanie stanu baterii i sterowanie diodą statusu.
+  \item Wgrywanie firmware'u (SWD, ewentualnie bootloader UF2) i sposób aktualizacji.
+\end{zawartosc}
+
+\section{ZMK na Zephyr 4.1}\label{sec:zmk}
+% - Definicja płytki HWMv2, devicetree, kscan col2row (piny CL M7), BLE + USB, NKRO.
+\todo{Napisać.}
+
+\section{Obsługa nPM1300}\label{sec:fwpmic}
+% - Ładowarka 400 mA / 4,20 V, limit VBUS 500 mA, BUCK2, NTC, LOADSW1, przerwanie (HD 'Ustawienia startowe').
+\todo{Napisać.}
+
+\section{Obsługa własnych modułów}\label{sec:moduly}
+% - Raport baterii, dioda statusu; zakres zależny od czasu.
+\todo{Napisać.}
+
+\section{Bootloader UF2 i aktualizacje}\label{sec:uf2}
+% - Do 18.12 wgrywanie przez SWD; UF2 jako stan/kierunek rozwoju.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 7. URUCHOMIENIE I BADANIA PROTOTYPU
+% =========================================================================
+\chapter{Uruchomienie i badania prototypu}\label{ch:badania}
+% Ok. 8-12 stron. Plan pomiarów: praca/plan-pracy.md sekcja 3 (9 pozycji).
+\begin{zawartosc}
+  \item Stanowisko pomiarowe, użyte przyrządy i metodyka.
+  \item Uruchamianie prototypu krok po kroku: lutowanie nPM1300, start przetwornicy bez MCU, pierwsze programowanie.
+  \item Pomiary zasilania i ładowania: napięcie i tętnienia 3,3 V, profil ładowania, wykrywanie źródła USB.
+  \item Radio: programowanie i debug, zasięg BLE w obudowie.
+  \item Funkcje klawiatury: wszystkie klawisze, NKRO i brak ghostingu na membranie.
+  \item Pobór prądu w stanach pracy i szacowany czas pracy na baterii; tabela weryfikacji wymagań z rozdz. 3.
+\end{zawartosc}
+
+\section{Stanowisko pomiarowe i metodyka}\label{sec:metodyka}
+% - Sprzęt, warunki (J-Link odłączony, J3 pusty, DIN niski), niepewności.
+\todo{Napisać.}
+
+\section{Uruchamianie krok po kroku}\label{sec:uruchomienie}
+% - Lutowanie U2, Z1 (BUCK2 bez nRF, R3 wylutowany), R1 SWD, pierwszy firmware.
+\todo{Napisać.}
+
+\section{Zasilanie i ładowanie}\label{sec:pomzasilanie}
+% - Z1, Z2, Z4b, Ł1, Ł3, Ł5.
+\todo{Napisać.}
+
+\section{Radio}\label{sec:pomradio}
+% - R1, R5 (RSSI w funkcji odległości, z płytą i bez).
+\todo{Napisać.}
+
+\section{Funkcje klawiatury}\label{sec:pomklawiatura}
+% - K1-K2 na membranie FPC (makieta, jeśli membrana nie dotrze na czas).
+\todo{Napisać.}
+
+\section{Pobór energii i czas pracy}\label{sec:pomenergia}
+% - E1, E2.
+\todo{Napisać.}
+
+\section{Weryfikacja wymagań}\label{sec:weryfikacja}
+% - Tabela W1..Wn -> test -> wynik -> spełnione/niespełnione.
+\todo{Napisać.}
+
+% =========================================================================
+% ROZDZIAŁ 8. PODSUMOWANIE I WNIOSKI
+% =========================================================================
+\chapter{Podsumowanie i wnioski}\label{ch:podsumowanie}
+% Ok. 2-3 strony. Pisać na końcu.
+\begin{zawartosc}
+  \item Czy cel i wymagania zostały spełnione (odwołanie do tabeli z rozdz. 7).
+  \item Najważniejsze problemy napotkane w projekcie i jak je rozwiązano.
+  \item Co poprawić w kolejnej wersji i kierunki rozwoju (moduły przez J3, rev B).
+\end{zawartosc}
+
+\section{Realizacja celu i wymagań}\label{sec:realizacja}
+% - Odwołanie do tabeli w sekcji 7.7.
+\todo{Napisać.}
+
+\section{Napotkane problemy}\label{sec:problemy}
+% - Błędny CL kwarcu (M1), odwrócony tranzystor ochronny, BUCK1 vs VSET, WS2812C niedostępna,
+% - R10 47k zamiast 470k w BOM, nPM1300 bez stanu w JLC, zmiany złącza ogniwa (A21, A26).
+\todo{Napisać.}
+
+\section{Rozwój projektu}\label{sec:rozwoj}
+% - Membrana i montaż w obudowie, UF2, moduły J3, dynamiczny limit VBUS z CC, rev B.
+\todo{Napisać.}
+
+% =========================================================================
+% LITERATURA, SPISY RYSUNKÓW I TABEL
+% =========================================================================
 \nocite{*} % tymczasowo: pokazuje całą bazę; usunąć, gdy pojawią się cytowania
 \printbibliography[heading=bibintoc,title={Literatura}]
 \listoffigures
 \listoftables
 
+% =========================================================================
+% ZAŁĄCZNIKI
+% =========================================================================
 \appendix
-\input{chapters/zalaczniki}
+% Załączniki. Schemat i widoki PCB jako PDF z KiCada (wstawiać przez \includegraphics lub pdfpages).
+\chapter{Schemat układu sterującego}\label{app:schemat}
+\todo{Wstawić PDF schematu controllera.}
+
+\chapter{Widoki płytki PCB i stackup}\label{app:pcb}
+\todo{Wstawić widoki warstw.}
+
+\chapter{Wykaz elementów (BOM)}\label{app:bom}
+\todo{Tabela BOM.}
+
+\chapter{Konfiguracja ZMK}\label{app:zmk}
+\todo{Listingi devicetree.}
+
+\chapter{Punkty pomiarowe}\label{app:tp}
+\todo{Tabela TP i R3 (stan po A28).}
 
 \end{document}
