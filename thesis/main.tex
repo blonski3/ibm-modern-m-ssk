@@ -289,10 +289,22 @@ ZMK & otwarte oprogramowanie klawiatur oparte na Zephyr RTOS \\
 \todo{Napisać.}
 
 \section{Cel i zakres pracy}\label{sec:cel}
-% Osobny punkt "Cel pracy" wg wytycznych WEFiM.
-% - Cel jednym zdaniem + cele szczegółowe: projekt elektroniki, wykonanie PCB, membrana, firmware, weryfikacja pomiarowa.
-% - Zakres: co jest w pracy, co jest kierunkiem rozwoju (moduły przez J3).
-\todo{Napisać.}
+
+Celem pracy jest opracowanie i wykonanie bezprzewodowego układu sterującego dla klawiatury IBM Model M SSK, który zastępuje oryginalny kontroler, mieści się w~oryginalnej obudowie i współpracuje z~oryginalnym mechanizmem przełączników buckling spring.
+
+Cel główny rozbito na następujące cele szczegółowe:
+\begin{enumerate}
+  \item \textbf{Projekt układu elektronicznego} z~mikrokontrolerem nRF52840 (Bluetooth Low Energy i USB) oraz układem zarządzania zasilaniem nPM1300 (ładowanie ogniwa Li-Po, przetwornica \qty{3,3}{V}), wraz z~doborem elementów i obliczeniami opartymi na dokumentacji producentów (rozdz.~\ref{ch:elektronika}).
+  \item \textbf{Wykonanie prototypu}: projekt czterowarstwowej płytki PCB składającej się z~płytki głównej i wyłamywanego daughterboardu z~gniazdem USB-C, przygotowanie plików produkcyjnych, produkcja z~montażem w~JLCPCB i uruchomienie płytki.
+  \item \textbf{Projekt nowej membrany} w~postaci dwóch folii FPC (wierszy i kolumn) z~diodą przy każdym klawiszu, układanej na oryginalnym separatorze. Diody eliminują ghosting i pozwalają na rejestrację dowolnej liczby jednocześnie wciśniętych klawiszy (NKRO).
+  \item \textbf{Konstrukcja mechaniczna}: koszyk ogniwa i uchwyt daughterboardu, które pozwalają zamontować elektronikę w~oryginalnej obudowie (rozdz.~\ref{ch:mechanika}).
+  \item \textbf{Oprogramowanie} oparte na ZMK i Zephyr RTOS: definicja płytki, mapa klawiszy, obsługa układu nPM1300 i pomiaru stanu baterii oraz bootloader UF2 do aktualizacji przez USB (rozdz.~\ref{ch:firmware}).
+  \item \textbf{Weryfikacja pomiarowa} prototypu: zasilanie i ładowanie, tor radiowy, funkcje klawiatury oraz pobór energii i szacowany czas pracy na baterii (rozdz.~\ref{ch:badania}).
+\end{enumerate}
+
+\paragraph{Zakres pracy.} Praca obejmuje pełny cykl powstania układu: od wymagań i wyboru układów, przez projekt schematu i płytki, produkcję i oprogramowanie, po uruchomienie i pomiary prototypu. Produkcję płytek i montaż większości elementów zlecono firmie JLCPCB; układ nPM1300 przylutowano ręcznie.
+
+\paragraph{Poza zakresem.} Na płytce głównej przewidziano złącze rozszerzeń J3 (zasilanie VSYS i \qty{3,3}{V}, magistrala I2C, linia przerwania) dla przyszłych modułów, takich jak sterownik silnika haptycznego czy akcelerometr. Same moduły nie są częścią pracy i zostały opisane jako kierunek rozwoju w~rozdz.~\ref{ch:podsumowanie}. Poza zakresem są również ładowanie prądem powyżej \qty{500}{mA} zależnie od wydajności źródła USB-C oraz algorytm szacowania stanu naładowania (\textit{fuel gauge}) Nordic; w~pracy stan baterii wyznaczany jest liniowo z~napięcia ogniwa.
 
 \section{Układ pracy}\label{sec:uklad}
 % - Akapit: co jest w kolejnych rozdziałach.
