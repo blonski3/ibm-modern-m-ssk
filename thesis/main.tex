@@ -300,6 +300,7 @@ Cel główny rozbito na następujące cele szczegółowe:
   \item \textbf{Konstrukcja mechaniczna}: koszyk ogniwa i uchwyt daughterboardu, które pozwalają zamontować elektronikę w~oryginalnej obudowie (rozdz.~\ref{ch:mechanika}).
   \item \textbf{Oprogramowanie} oparte na ZMK i Zephyr RTOS: definicja płytki, mapa klawiszy, obsługa układu nPM1300 i pomiaru stanu baterii oraz bootloader UF2 do aktualizacji przez USB (rozdz.~\ref{ch:firmware}).
   \item \textbf{Weryfikacja pomiarowa} prototypu: zasilanie i ładowanie, tor radiowy, funkcje klawiatury oraz pobór energii i szacowany czas pracy na baterii (rozdz.~\ref{ch:badania}).
+  \item \textbf{Ocena platformy} Nordica (nRF52840, nPM1300, Zephyr i~ZMK) na tle rozwiązań alternatywnych, na podstawie dokumentacji producentów, doświadczeń z~projektu i~pomiarów prototypu (podrozdz.~\ref{sec:platformy} i~\ref{sec:ocena}).
 \end{enumerate}
 
 \paragraph{Zakres pracy.} Praca obejmuje pełny cykl powstania układu: od wymagań i wyboru układów, przez projekt schematu i płytki, produkcję i oprogramowanie, po uruchomienie i pomiary prototypu. Produkcję płytek i montaż większości elementów zlecono firmie JLCPCB; układ nPM1300 przylutowano ręcznie.
@@ -321,6 +322,7 @@ Cel główny rozbito na następujące cele szczegółowe:
   \item Przegląd istniejących kontrolerów zastępczych dla Model M i ich porównanie w tabeli; jakiej luki nie wypełniają.
   \item Łączność w klawiaturach: USB HID i Bluetooth Low Energy (HID over GATT), kompromis opóźnienie vs pobór energii.
   \item Oprogramowanie klawiatur QMK i ZMK oraz uzasadnienie wyboru ZMK.
+  \item Przegląd platform sprzętowych dla bezprzewodowych klawiatur (MCU z BLE i USB, zasilanie bateryjne) i kryteria ich oceny, użyte potem w wyborze układów i w ocenie platformy Nordica.
 \end{zawartosc}
 
 \section{Konstrukcja IBM Model M SSK}\label{sec:modelm}
@@ -339,6 +341,16 @@ Cel główny rozbito na następujące cele szczegółowe:
 % - Oryginalny kontroler, otwarte zamienniki (Teensy/ATmega32U4), FSSK (reference/fssk-v1.00).
 % - Tabela: MCU, przewód/bezprzewodowo, NKRO, ingerencja w obudowę, otwartość.
 % - Wniosek: brak bezprzewodowego drop-in z NKRO.
+\todo{Napisać.}
+
+\section{Platformy sprzętowe dla bezprzewodowych klawiatur}\label{sec:platformy}
+% NARRACJA (24.11): praca ma dwie warstwy, A) kontroler, B) ocena platformy Nordica na tle alternatyw.
+% - Dwie grupy: MCU z BLE i USB oraz zasilanie bateryjne (ładowarka, przetwornica, ochrona, pomiar baterii).
+% - Kryteria oceny definiowane TU, raz: pobór energii (uśpienie, aktywność), USB i BLE w jednym układzie,
+%   wsparcie w ZMK/Zephyr, wymagania RF i certyfikacja, dostępność i cena (JLC/LCSC), złożoność zasilania, wysiłek integracji.
+% - Kandydaci (propozycja Claude, DO POTWIERDZENIA przez jakuba): MCU: ESP32-S3, STM32WB55, nRF54L15, RP2040 + osobne radio;
+%   zasilanie: bq25895 + osobna przetwornica, AXP/MAX77 w jednym układzie, nPM1300.
+% - Każda liczba z datasheetu z numerem strony; bez zgadywania parametrów.
 \todo{Napisać.}
 
 \section{Łączność bezprzewodowa w klawiaturach}\label{sec:ble}
@@ -375,6 +387,8 @@ Cel główny rozbito na następujące cele szczegółowe:
 \section{Wybór układów}\label{sec:wybor}
 % - MCU: nRF52840 bare chip vs moduł; tabela alternatyw.
 % - PMIC: nPM1300 vs ładowarka + LDO/buck; tabela alternatyw.
+% - Tabela porównawcza Nordic vs alternatywy po kryteriach z sec:platformy; oznaczać, co jest mierzone (rozdz. 7), a co tylko z karty.
+% - Wniosek wyboru: dlaczego dwa układy Nordica, a nie jeden układ plus osobna ładowarka.
 % - Ogniwo i złącze (CL A26, A27, P11).
 % - Budżet: GPIO (HD 'Przydział GPIO'), prąd szyny 3,3 V (HD 'Obciążenie szyny 3,3 V'), szacunek czasu pracy.
 \todo{Napisać.}
@@ -645,6 +659,14 @@ Założenia tego podrozdziału weryfikują testy opisane w~rozdz.~\ref{ch:badani
 % - Tabela W1..Wn -> test -> wynik -> spełnione/niespełnione.
 \todo{Napisać.}
 
+\section{Ocena platformy Nordica}\label{sec:ocena}
+% - Oparta na kryteriach z sec:platformy i na tym, co faktycznie wyszło w projekcie i pomiarach.
+% - Z projektu (już wiadomo): sterownik nPM1300 w Zephyr 4.1 bez detekcji CC i limitu VBUS; brak gotowego raportowania baterii
+%   nPM1300 w ZMK (potrzebny własny moduł); ładowanie bez NTC wymaga bezpiecznika w pakiecie (nPM1300 PS rozdz. 3.4);
+%   wygoda referencji i narzędzi (config 5/7, nPM1300 config 2).
+% - Z pomiarów: pobór prądu (E1), sprawność BUCK2 (Z3), ładowanie (Ł1, Ł2), zasięg BLE (R5).
+\todo{Napisać.}
+
 % =========================================================================
 % ROZDZIAŁ 8. PODSUMOWANIE I WNIOSKI
 % =========================================================================
@@ -653,6 +675,7 @@ Założenia tego podrozdziału weryfikują testy opisane w~rozdz.~\ref{ch:badani
 \begin{zawartosc}
   \item Czy cel i wymagania zostały spełnione (odwołanie do tabeli z rozdz. 7).
   \item Najważniejsze problemy napotkane w projekcie i jak je rozwiązano.
+  \item Ocena platformy Nordica na tle alternatyw: mocne i słabe strony, kiedy wybór byłby powtórzony.
   \item Co poprawić w kolejnej wersji i kierunki rozwoju (moduły przez J3, rev B).
 \end{zawartosc}
 
@@ -663,6 +686,10 @@ Założenia tego podrozdziału weryfikują testy opisane w~rozdz.~\ref{ch:badani
 \section{Napotkane problemy}\label{sec:problemy}
 % - Błędny CL kwarcu (M1), odwrócony tranzystor ochronny, BUCK1 vs VSET, WS2812C niedostępna,
 % - R10 47k zamiast 470k w BOM, nPM1300 bez stanu w JLC, zmiany złącza ogniwa (A21, A26).
+\todo{Napisać.}
+
+\section{Wnioski z oceny platformy}\label{sec:wnioskiplatforma}
+% - Mocne i słabe strony Nordica (z sec:ocena), kiedy bym ją wybrał ponownie, a kiedy nie.
 \todo{Napisać.}
 
 \section{Rozwój projektu}\label{sec:rozwoj}
