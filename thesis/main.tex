@@ -24,8 +24,16 @@
 \usepackage[utf8]{inputenc}
 \usepackage{polski}
 \usepackage[polish]{babel}
-\usepackage[sfdefault]{carlito}          % odpowiednik Calibri, polskie znaki
-\usepackage[italic,defaultmathsizes]{mathastext} % litery i cyfry we wzorach z Carlito
+% --- CZCIONKA: zmiana jednym słowem: carlito (Calibri) | garamond (wzór W12N) | lmodern (klasyczny LaTeX)
+\newcommand{\czcionka}{carlito}
+\usepackage{ifthen}
+\ifthenelse{\equal{\czcionka}{carlito}}{%
+  \usepackage[sfdefault]{carlito}
+  \usepackage[italic,defaultmathsizes]{mathastext}}{}
+\ifthenelse{\equal{\czcionka}{garamond}}{%
+  \usepackage[lining]{ebgaramond}
+  \usepackage[italic,defaultmathsizes]{mathastext}}{}
+\ifthenelse{\equal{\czcionka}{lmodern}}{\usepackage{lmodern}}{}
 \usepackage[autostyle]{csquotes}
 \DeclareUnicodeCharacter{03A9}{\ensuremath{\Omega}}
 \DeclareUnicodeCharacter{00B5}{\ensuremath{\mu}}
