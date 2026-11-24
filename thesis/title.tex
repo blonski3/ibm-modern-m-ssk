@@ -1,20 +1,27 @@
-% TYMCZASOWA strona tytułowa: zastąpić stroną z szablonu WEFiM PWr.
+% Strona tytułowa w układzie wzoru W12N (inz_pl_w12n.docx), "close enough".
+% Dane w main.tex: \tytulPracy, \autorPracy, \opiekunPracy, \kierunekStudiow, \specjalnosc, \rokPracy.
 \begin{titlepage}
+  \newgeometry{top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm}
+  \linespread{1.0}\selectfont
   \centering
-  {\large Politechnika Wrocławska\\Wydział Elektroniki, Fotoniki i Mikrosystemów\par}
-  \vspace{1em}
-  {Kierunek: Inteligentna Elektronika\par}
+  {\fontsize{16}{20}\selectfont\textbf{Politechnika Wrocławska}\\[1mm]
+   Wydział Elektroniki, Fotoniki i Mikrosystemów\par}
+  \vspace{2mm}\rule{\textwidth}{1.5pt}\par
+  \vspace{4mm}
+  {\raggedright\fontsize{14}{18}\selectfont
+   Kierunek studiów: \kierunekStudiow\par
+   \if\relax\detokenize\expandafter{\specjalnosc}\relax\else Specjalność: \specjalnosc\par\fi}
   \vfill
-  {\Large\textsc{Praca dyplomowa inżynierska}\par}
-  \vspace{2em}
-  {\LARGE\bfseries Opracowanie i wykonanie układu sterującego klawiaturą mechaniczną\par}
-  \vspace{1em}
-  {\large\itshape Design and construction of a control system for a mechanical keyboard\par}
+  {\fontsize{32}{40}\selectfont PRACA DYPLOMOWA\\[2mm] INŻYNIERSKA\par}
   \vfill
-  \begin{flushright}
-    Autor: [imię i nazwisko]\\[0.5em]
-    Opiekun pracy: [tytuł, imię i nazwisko]
-  \end{flushright}
+  {\fontsize{16}{22}\selectfont \tytulPracy\par}
   \vfill
-  {Wrocław 2026\par}
+  {\fontsize{14}{18}\selectfont Autor:\\[3mm] \autorPracy\par}
+  \vspace{12mm}
+  {\fontsize{14}{18}\selectfont Opiekun:\\[3mm] \opiekunPracy\par}
+  \vfill\vfill
+  \rule{\textwidth}{1.5pt}\par
+  \vspace{2mm}
+  {\fontsize{16}{20}\selectfont Wrocław \rokPracy\par}
+  \restoregeometry
 \end{titlepage}

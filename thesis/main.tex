@@ -1,56 +1,156 @@
 % Praca inżynierska: Opracowanie i wykonanie układu sterującego klawiaturą mechaniczną
-% Kompilacja: latexmk (konfiguracja w latexmkrc), wynik w build/main.pdf
+% Kompilacja: latexmk (pdflatex + biber, konfiguracja w latexmkrc), wynik w build/main.pdf
 %
-% UWAGA: format strony, czcionka i strona tytułowa są TYMCZASOWE.
-% Po pobraniu szablonu WEFiM PWr podmienić preambułę i title.tex.
+% Format: wytyczne WEFiM (struktura, druk dwustronny, wzór strony tytułowej W12N "close enough"),
+% styl dokumentacji technicznej: Carlito (odpowiednik Calibri), nagłówki z linią, ramki uwag.
 
-\documentclass[a4paper,12pt,oneside]{report}
+\documentclass[a4paper,12pt,twoside,openright]{report}
 
-% --- Język i kodowanie ---
+% =========================================================================
+% DANE PRACY (strona tytułowa, metadane PDF)
+% =========================================================================
+\newcommand{\tytulPracy}{Opracowanie i wykonanie układu sterującego klawiaturą mechaniczną}
+\newcommand{\tytulPracyEN}{Design and construction of a control system for a mechanical keyboard}
+\newcommand{\autorPracy}{Jakub Błoński}
+\newcommand{\opiekunPracy}{[tytuł/stopień, imię i nazwisko]}
+\newcommand{\kierunekStudiow}{Inteligentna Elektronika}
+\newcommand{\specjalnosc}{} % puste = wiersz specjalności nie jest drukowany
+\newcommand{\rokPracy}{2026}
+
+% =========================================================================
+% JĘZYK I CZCIONKI
+% =========================================================================
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\usepackage{polski}
 \usepackage[polish]{babel}
+\usepackage[sfdefault]{carlito}          % odpowiednik Calibri, polskie znaki
+\usepackage[italic,defaultmathsizes]{mathastext} % litery i cyfry we wzorach z Carlito
+\usepackage[autostyle]{csquotes}
 \DeclareUnicodeCharacter{03A9}{\ensuremath{\Omega}}
 \DeclareUnicodeCharacter{00B5}{\ensuremath{\mu}}
-\usepackage{lmodern}
-\usepackage[autostyle]{csquotes}
 
-% --- Układ strony (tymczasowo, do zgodności z szablonem) ---
-\usepackage[a4paper,top=2.5cm,bottom=2.5cm,inner=3.5cm,outer=2.5cm]{geometry}
-\usepackage[onehalfspacing]{setspace}
+% =========================================================================
+% UKŁAD STRONY (druk dwustronny: większy margines wewnętrzny)
+% =========================================================================
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,inner=3cm,outer=2.5cm,headheight=15pt]{geometry}
+\linespread{1.3}
+\usepackage{indentfirst}
 \usepackage{microtype}
+\usepackage{emptypage}                    % puste strony bez numeru i nagłówka
 
-% --- Matematyka, jednostki, tabele, rysunki ---
+% =========================================================================
+% KOLORY I NAGŁÓWKI (styl dokumentacji)
+% =========================================================================
+\usepackage[table]{xcolor}
+\definecolor{akcent}{RGB}{0,61,121}       % ciemny granat
+\definecolor{tlo}{RGB}{238,242,247}       % jasne tło ramek i nagłówków tabel
+
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\normalfont\Huge\bfseries\color{akcent}}{\thechapter}{0.6em}{}[\vspace{2pt}{\titlerule[1pt]}]
+\titleformat{name=\chapter,numberless}[hang]{\normalfont\Huge\bfseries\color{akcent}}{}{0pt}{}[\vspace{2pt}{\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{1.5em}
+\titleformat{\section}{\normalfont\Large\bfseries\color{akcent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ #1}}
+\fancyhead[LE]{\small\nouppercase{\leftmark}}
+\fancyhead[RO]{\small\nouppercase{\rightmark}}
+\fancyfoot[LE,RO]{\small\thepage}
+\fancyfoot[LO,RE]{\small\color{gray}\autorPracy\ \textbullet\ Praca inżynierska}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[LE,RO]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% =========================================================================
+% RYSUNKI, TABELE, WZORY, JEDNOSTKI
+% =========================================================================
 \usepackage{amsmath,amssymb}
 \usepackage{siunitx}
 \sisetup{output-decimal-marker={,}, group-separator={\,}, per-mode=symbol, range-phrase={\,--\,}}
 \usepackage{graphicx}
 \graphicspath{{figures/}}
-\usepackage{booktabs,tabularx,multirow}
-\usepackage{caption,subcaption}
-\captionsetup{font=small,labelfont=bf}
+\usepackage{float}
+\usepackage{booktabs,tabularx,multirow,longtable}
+\newcommand{\naglowek}{\rowcolor{tlo}}    % użycie: \naglowek \textbf{Parametr} & ... \\
+\usepackage{pdfpages}
 \usepackage{enumitem}
 \setlist{itemsep=0.2em}
-\usepackage{xcolor}
+
+\usepackage[font=small,labelfont=bf,labelsep=colon]{caption}
+\DeclareCaptionLabelFormat{rys}{Rys.~#2}
+\captionsetup[figure]{labelformat=rys,justification=centering}
+\captionsetup[table]{name=Tabela,justification=centering}
+\usepackage{subcaption}
+
+% =========================================================================
+% LISTINGI (devicetree, C, Kconfig)
+% =========================================================================
 \usepackage{listings}
-\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible}
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!40},
+    backgroundcolor=\color{gray!5},
+    captionpos=b,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{red!60!black},
+    columns=fullflexible
+}
+\renewcommand{\lstlistingname}{Listing}
+
+% =========================================================================
+% RAMKI W STYLU DOKUMENTACJI
+% =========================================================================
+\usepackage[most]{tcolorbox}
+% Uwaga / wskazówka: \begin{uwaga}[Tytuł] ... \end{uwaga}
+\newtcolorbox{uwaga}[1][Uwaga]{enhanced,breakable,colback=tlo,colframe=akcent,boxrule=0pt,
+  leftrule=3pt,arc=0pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\color{akcent},coltitle=akcent,colbacktitle=tlo,title={#1},
+  attach title to upper={\par\smallskip}}
+% Ramka parametrów bloku: \begin{parametry}[Tytuł] tabela \end{parametry}
+\newtcolorbox{parametry}[1][Parametry]{enhanced,breakable,colback=white,colframe=akcent,
+  boxrule=0.6pt,arc=1pt,fonttitle=\bfseries\small,title={#1}}
+
+% --- Notatki o zawartości rozdziałów (szare ramki). Ukrycie: \roboczafalse ---
+\usepackage{environ}
+\newif\ifrobocza \roboczatrue
+\NewEnviron{zawartosc}{\ifrobocza\begin{tcolorbox}[colback=gray!6,colframe=gray!50,boxrule=0.4pt,arc=0pt,
+  fontupper=\small\color{gray!60!black},title={Co opisujemy w tym rozdziale},fonttitle=\small\bfseries,
+  colbacktitle=gray!25,coltitle=gray!20!black]
+  \begin{itemize}[leftmargin=1.5em,itemsep=0.1em,topsep=0.2em]\BODY\end{itemize}\end{tcolorbox}\fi}
 
 % --- Notatki robocze (przed złożeniem: \usepackage[disable]{todonotes}) ---
 \usepackage[colorinlistoftodos,textsize=footnotesize]{todonotes}
 \setuptodonotes{inline}
 
-% --- Notatki o zawartości rozdziałów (szare ramki). Ukrycie: \roboczafalse ---
-\usepackage{environ}
-\newif\ifrobocza \roboczatrue
-\NewEnviron{zawartosc}{\ifrobocza\par\noindent\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule}\small\color{gray!60!black}%
-  \textbf{Co opisujemy w tym rozdziale:}\begin{itemize}[leftmargin=1.5em,itemsep=0.1em,topsep=0.3em]\BODY\end{itemize}\end{minipage}}\par\medskip\fi}
-
-% --- Bibliografia ---
+% =========================================================================
+% BIBLIOGRAFIA
+% =========================================================================
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \addbibresource{bib/bibliografia.bib}
 
-% --- Odnośniki (zawsze na końcu preambuły) ---
-\usepackage[hidelinks,unicode]{hyperref}
+% =========================================================================
+% LINKI (na końcu preambuły)
+% =========================================================================
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue,
+    pdftitle={\tytulPracy},
+    pdfauthor={\autorPracy}
+}
 
 % --- Skróty projektu ---
 \newcommand{\nrf}{nRF52840}
@@ -59,15 +159,18 @@
 
 \begin{document}
 
-\input{title}
-
+% --- Część wstępna (kolejność wg wytycznych WEFiM) ---
 \pagenumbering{roman}
-\input{chapters/00-streszczenie}
-\tableofcontents
-\listoftodos[Do zrobienia (lista robocza, usunąć przed złożeniem)]
+\input{title}                      % 1. strona tytułowa (+ pusta strona z tyłu)
+\input{chapters/00-streszczenie}   % 2.-3. streszczenie PL i EN
+% \input{chapters/00-podziekowania} % 4. podziękowania (opcjonalnie)
+\tableofcontents                   % 5. spis treści
+\input{chapters/00-skroty}         % 6. wykaz skrótów i oznaczeń
+\ifrobocza\listoftodos[Do zrobienia (lista robocza)]\fi
+
+% --- Treść ---
 \cleardoublepage
 \pagenumbering{arabic}
-
 \input{chapters/01-wstep}
 \input{chapters/02-analiza}
 \input{chapters/03-wymagania}
@@ -77,8 +180,9 @@
 \input{chapters/07-badania}
 \input{chapters/08-podsumowanie}
 
+% --- Literatura i dodatki ---
 \nocite{*} % tymczasowo: pokazuje całą bazę; usunąć, gdy pojawią się cytowania
-\printbibliography[heading=bibintoc,title={Bibliografia}]
+\printbibliography[heading=bibintoc,title={Literatura}]
 \listoffigures
 \listoftables
 
