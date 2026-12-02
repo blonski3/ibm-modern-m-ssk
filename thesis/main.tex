@@ -14,7 +14,7 @@
 \newcommand{\tytulPracy}{Opracowanie i wykonanie układu sterującego klawiaturą mechaniczną}
 \newcommand{\tytulPracyEN}{Design and construction of a control system for a mechanical keyboard}
 \newcommand{\autorPracy}{Jakub Błoński}
-\newcommand{\opiekunPracy}{[tytuł/stopień, imię i nazwisko]}
+\newcommand{\opiekunPracy}{dr inż.~Władysław Magiera}
 \newcommand{\kierunekStudiow}{Inteligentna Elektronika}
 \newcommand{\specjalnosc}{} % puste = wiersz specjalności nie jest drukowany
 \newcommand{\rokPracy}{2026}
@@ -85,9 +85,12 @@
 \usepackage{amsmath,amssymb}
 \usepackage{siunitx}
 \sisetup{output-decimal-marker={,}, group-separator={\,}, per-mode=symbol, range-phrase={\,--\,}}
+\DeclareSIUnit\ohm{\text{\ensuremath{\Omega}}} % Carlito+mathastext: bez tego siunitx drukuje ˙ zamiast Ω
+\relpenalty=10000 \binoppenalty=10000 % wzory w tekście ($...$) nie łamią się po = ani po + - \cdot
 \usepackage{graphicx}
 \graphicspath{{figures/}}
 \usepackage{float}
+\floatplacement{table}{H}  % tabele dokładnie w miejscu kodu (H z pakietu float)
 \usepackage{booktabs,tabularx,multirow,longtable}
 \newcommand{\naglowek}{\rowcolor{tlo}}    % użycie: \naglowek \textbf{Parametr} & ... \\
 \usepackage{pdfpages}
@@ -203,525 +206,565 @@
   \restoregeometry
 \end{titlepage}
 
-% =========================================================================
-% STRESZCZENIE I ABSTRACT (identyczne jak w USOS-APD)
-% =========================================================================
-% Streszczenie PL i EN na jednej stronie (wzór W12N). MUSZĄ być identyczne z tymi w USOS-APD.
-% Pisać na końcu, ok. 150-200 słów każde. Słowa kluczowe: 3-6.
+
+
 \cleardoublepage
 \thispagestyle{empty}
+
+
 \section*{Streszczenie}
-\todo{Napisać na końcu: cel, co powstało (controller MB + DB, membrana FPC, firmware ZMK), 2--3 liczby z rozdz. 7.}
 
-\medskip
-\noindent\textbf{Słowa kluczowe:} klawiatura mechaniczna, IBM Model M, Bluetooth Low Energy, nRF52840, nPM1300, ZMK
+[Napisać na końcu: cel, co powstało (controller, FPC,  ZMK), pomiary z rozdzialu 7]
 
-\vspace{2cm}
+% po polsku i po angielsku
+% Streszczenie PL i EN na jednej stronie (wzór W12N). MUSZĄ być identyczne z tymi w USOS-APD.
+% Pisać na końcu, ok. 150-200 słów każde. Słowa kluczowe: 3-6.
+
+
 \section*{Abstract}
-\todo{Write at the end.}
 
-\medskip
-\noindent\textbf{Keywords:} mechanical keyboard, IBM Model M, Bluetooth Low Energy, nRF52840, nPM1300, ZMK
-
-% --- Podziękowania (opcjonalnie): odkomentuj ---
-% \cleardoublepage
-% \chapter*{Podziękowania}
-% Tekst podziękowań.
+[todo: na samym koncu]
 
 \tableofcontents
 
-% =========================================================================
-% WYKAZ SKRÓTÓW I OZNACZEŃ
-% =========================================================================
-% Wykaz skrótów i oznaczeń (wytyczne WEFiM, p. 6). Dopisywać na bieżąco, alfabetycznie.
+
 \chapter*{Wykaz skrótów i oznaczeń}
-\addcontentsline{toc}{chapter}{Wykaz skrótów i oznaczeń}
-\markboth{Wykaz skrótów i oznaczeń}{Wykaz skrótów i oznaczeń}
 
-\begin{longtable}{@{}p{0.22\textwidth}p{0.74\textwidth}@{}}
-\toprule
-\naglowek \textbf{Skrót} & \textbf{Znaczenie} \\
-\midrule
-\endhead
-BLE & Bluetooth Low Energy \\
-BOM & \textit{Bill of Materials}, wykaz elementów \\
-CC/CV & \textit{Constant Current / Constant Voltage}, tryb ładowania ogniwa \\
-CPWG & \textit{Coplanar Waveguide with Ground}, falowód koplanarny z masą \\
-DB & \textit{Daughterboard}, płytka z gniazdem USB-C \\
-FPC & \textit{Flexible Printed Circuit}, obwód drukowany elastyczny \\
-GPIO & \textit{General Purpose Input/Output} \\
-HID & \textit{Human Interface Device} \\
-MB & \textit{Mainboard}, płytka główna \\
-MCU & \textit{Microcontroller Unit}, mikrokontroler \\
-NKRO & \textit{N-Key Rollover}, niezależna rejestracja dowolnej liczby klawiszy \\
-NTC & termistor o ujemnym współczynniku temperaturowym \\
-PCB & \textit{Printed Circuit Board}, obwód drukowany \\
-PMIC & \textit{Power Management Integrated Circuit} \\
-RF & \textit{Radio Frequency} \\
-SWD & \textit{Serial Wire Debug} \\
-USB & \textit{Universal Serial Bus} \\
-ZMK & otwarte oprogramowanie klawiatur oparte na Zephyr RTOS \\
-\bottomrule
-\end{longtable}
-\todo{Uzupełniać przy pisaniu rozdziałów.}
 
-\ifrobocza\listoftodos[Do zrobienia (lista robocza)]\fi
+[todo: na samym koncu]
+
 
 \cleardoublepage
 \pagenumbering{arabic}
 
-% =========================================================================
-% ROZDZIAŁ 1. WSTĘP
-% =========================================================================
-\chapter{Wstęp}\label{ch:wstep}
-% Ok. 2-3 strony. Pisać pod koniec, gdy reszta jest gotowa.
-\begin{zawartosc}
-  \item Skąd pomysł: IBM Model M SSK jako klasyczna klawiatura buckling spring, której brakuje łączności bezprzewodowej, USB-C i NKRO.
-  \item Główne założenie: drop-in replacement, czyli nowa elektronika bez ingerencji w obudowę i mechanizm przełączników.
-  \item Cel pracy w jednym zdaniu i cele szczegółowe: projekt i wykonanie układu sterującego, membrana z diodami, firmware, weryfikacja pomiarowa.
-  \item Zakres: co jest w pracy, a co zostaje jako kierunek rozwoju (moduły przez J3).
-  \item Krótki opis, co jest w kolejnych rozdziałach.
-\end{zawartosc}
+\chapter{Wstęp}
 
-\section{Motywacja}\label{sec:motywacja}
-% - Model M jako klasyk (buckling spring); brak bezprzewodowości i USB-C w oryginale.
-% - Założenie (notatnik 28.10): pełna kompatybilność z oryginalnym mechanizmem, drop-in replacement.
-\todo{Napisać.}
+
+\section{Wprowadzenie}\label{sec:wprowadzenie}
+
+Klawiatura jest podstawowym interfejsem między człowiekiem a komputerem, a od jej właściwości zależy komfort pracy, ergonomia oraz trwałość mechanizmu. Za te właściwości odpowiada nie tylko konstrukcja mechaniczna, ale także elektronika sterująca, która odczytuje stan przełączników i przesyła go do komputera, a w urządzeniach bezprzewodowych zarządza również zasilaniem. Taki układ musi być odporny na zakłócenia i wyładowania elektrostatyczne oraz pobierać na tyle mało energii, by urządzenie mogło pracować przez wiele tygodni.
+
+IBM Model M SSK jest klawiaturą,która powstała na przełomie lat 80. i 90. i do dziś jest ceniona za trwałość oraz wyraźnie wyczuwalny moment działania klawisza. Oryginalny kontroler posługuje się protokołem PS/2 \cite{sharktastica-1391401}, więc podłączenie klawiatury do dzisiejszego komputera wymaga konwertera USB, a sama klawiatura nie oferuje łączności bezprzewodowej. Ponadto oryginalna matryca stykowa nie ma diod przy przełącznikach. Przy jednoczesnym naciśnięciu kilku klawiszy występuje ghosting i masking, przez co liczba jednocześnie rozpoznawanych klawiszy jest ograniczona.
 
 \section{Cel i zakres pracy}\label{sec:cel}
 
-Celem pracy jest opracowanie i wykonanie bezprzewodowego układu sterującego dla klawiatury IBM Model M SSK, który zastępuje oryginalny kontroler, mieści się w~oryginalnej obudowie i współpracuje z~oryginalnym mechanizmem przełączników buckling spring.
+% Odłożone na koniec (jakub 24.11): pierwotnie cel zawierał też „oraz ocena platformy sprzętowej Nordic Semiconductor na tle rozwiązań alternatywnych”.
+Celem pracy jest opracowanie i wykonanie bezprzewodowego układu sterującego dla klawiatury IBM Model M SSK. Układ ma pracować przez USB i Bluetooth Low Energy, być zasilany z ogniwa Li-Po ładowanego z portu USB Typu C, poprawnie skanować matrycę klawiszy oraz mieścić się w oryginalnej obudowie. Spełnienie tych warunków sprawdzono w rozdz.~\ref{ch:badania}.
 
-Cel główny rozbito na następujące cele szczegółowe:
-\begin{enumerate}
-  \item \textbf{Projekt układu elektronicznego} z~mikrokontrolerem nRF52840 (Bluetooth Low Energy i USB) oraz układem zarządzania zasilaniem nPM1300 (ładowanie ogniwa Li-Po, przetwornica \qty{3,3}{V}), wraz z~doborem elementów i obliczeniami opartymi na dokumentacji producentów (rozdz.~\ref{ch:elektronika}).
-  \item \textbf{Wykonanie prototypu}: projekt czterowarstwowej płytki PCB składającej się z~płytki głównej i wyłamywanego daughterboardu z~gniazdem USB-C, przygotowanie plików produkcyjnych, produkcja z~montażem w~JLCPCB i uruchomienie płytki.
-  \item \textbf{Projekt nowej membrany} w~postaci dwóch folii FPC (wierszy i kolumn) z~diodą przy każdym klawiszu, układanej na oryginalnym separatorze. Diody eliminują ghosting i pozwalają na rejestrację dowolnej liczby jednocześnie wciśniętych klawiszy (NKRO).
-  \item \textbf{Konstrukcja mechaniczna}: koszyk ogniwa i uchwyt daughterboardu, które pozwalają zamontować elektronikę w~oryginalnej obudowie (rozdz.~\ref{ch:mechanika}).
-  \item \textbf{Oprogramowanie} oparte na ZMK i Zephyr RTOS: definicja płytki, mapa klawiszy, obsługa układu nPM1300 i pomiaru stanu baterii oraz bootloader UF2 do aktualizacji przez USB (rozdz.~\ref{ch:firmware}).
-  \item \textbf{Weryfikacja pomiarowa} prototypu: zasilanie i ładowanie, tor radiowy, funkcje klawiatury oraz pobór energii i szacowany czas pracy na baterii (rozdz.~\ref{ch:badania}).
-  \item \textbf{Ocena platformy} Nordica (nRF52840, nPM1300, Zephyr i~ZMK) na tle rozwiązań alternatywnych, na podstawie dokumentacji producentów, doświadczeń z~projektu i~pomiarów prototypu (podrozdz.~\ref{sec:platformy} i~\ref{sec:ocena}).
-\end{enumerate}
+Zakres pracy obejmuje projekt płytki PCB, projekt matrycy stykowej z dwóch folii FPC, konstrukcję uchwytu portu USB, mocowanie ogniwa do PCB oraz konfigurację oprogramowania wraz z modułem dla układu nPM1300. Autorskie są projekty elektroniki, matrycy i mechaniki oraz konfiguracja oprogramowania; gotowym rozwiązaniem jest system ZMK oparty na systemie Zephyr. Płytki wyprodukowano i zmontowano w JLCPCB, poza układem nPM1300 i kilkoma złączami, które przylutowano ręcznie.
 
-\paragraph{Zakres pracy.} Praca obejmuje pełny cykl powstania układu: od wymagań i wyboru układów, przez projekt schematu i płytki, produkcję i oprogramowanie, po uruchomienie i pomiary prototypu. Produkcję płytek i montaż większości elementów zlecono firmie JLCPCB; układ nPM1300 przylutowano ręcznie.
+% Odłożone na koniec (jakub 24.11): Ocena platformy opiera się na dokumentacji producentów oraz na doświadczeniach z projektu i pomiarach prototypu; alternatywy porównano wyłącznie na podstawie dokumentacji.
 
-\paragraph{Poza zakresem.} Na płytce głównej przewidziano złącze rozszerzeń J3 (zasilanie VSYS i \qty{3,3}{V}, magistrala I2C, linia przerwania) dla przyszłych modułów, takich jak sterownik silnika haptycznego czy akcelerometr. Same moduły nie są częścią pracy i zostały opisane jako kierunek rozwoju w~rozdz.~\ref{ch:podsumowanie}. Poza zakresem są również ładowanie prądem powyżej \qty{500}{mA} zależnie od wydajności źródła USB-C oraz algorytm szacowania stanu naładowania (\textit{fuel gauge}) Nordic; w~pracy stan baterii wyznaczany jest liniowo z~napięcia ogniwa.
+[todo: powiedziec gdzies o https://sharktastica.co.uk/wip/protocols IBM PC Mode 2 i 3, w tym PS/2, bo to jest wlasnie protokol Model M SSK]
 
-\section{Układ pracy}\label{sec:uklad}
-% - Akapit: co jest w kolejnych rozdziałach.
-\todo{Napisać.}
+\chapter{Podstawy i przegląd technologii}\label{ch:analiza}
 
-% =========================================================================
-% ROZDZIAŁ 2. ANALIZA PROBLEMU I PRZEGLĄD ROZWIĄZAŃ
-% =========================================================================
-\chapter{Analiza problemu i przegląd rozwiązań}\label{ch:analiza}
-% Ok. 8-10 stron. Wymaga zebrania źródeł i zdjęć z rozbiórki.
-\begin{zawartosc}
-  \item Budowa Model M SSK: mechanizm buckling spring, stalowa płyta, trójwarstwowa membrana, oryginalny kontroler (zdjęcia z rozbiórki).
-  \item Jak działa matryca klawiszy i skąd ghosting oraz masking; dlaczego dioda na każdym klawiszu daje NKRO, a oryginalna membrana tego nie umożliwia.
-  \item Przegląd istniejących kontrolerów zastępczych dla Model M i ich porównanie w tabeli; jakiej luki nie wypełniają.
-  \item Łączność w klawiaturach: USB HID i Bluetooth Low Energy (HID over GATT), kompromis opóźnienie vs pobór energii.
-  \item Oprogramowanie klawiatur QMK i ZMK oraz uzasadnienie wyboru ZMK.
-  \item Przegląd platform sprzętowych dla bezprzewodowych klawiatur (MCU z BLE i USB, zasilanie bateryjne) i kryteria ich oceny, użyte potem w wyborze układów i w ocenie platformy Nordica.
-\end{zawartosc}
 
 \section{Konstrukcja IBM Model M SSK}\label{sec:modelm}
-% - Buckling spring over membrane, stalowa płyta, układ SSK, oryginalny kontroler.
-% - Membrana: dwie warstwy przewodzące + spacer; ogony; bolt-mod. Zdjęcia własne.
-% - Źródło: patent IBM US 4,118,611 (buckling spring).
-\todo{Napisać.}
 
-\section{Matryca membranowa: ghosting, masking, NKRO}\label{sec:matryca}
-% - Skanowanie wiersz/kolumna: 6 + 17 = 23 GPIO zamiast 88 wejść.
-% - Rysunek prostokąta 2x2: ghosting, masking; dioda na klawisz daje NKRO.
-% - Oryginalna membrana bez diod -> decyzja o własnej membranie.
-\todo{Napisać.}
-
-\section{Istniejące kontrolery zastępcze i ich porównanie}\label{sec:kontrolery}
-% - Oryginalny kontroler, otwarte zamienniki (Teensy/ATmega32U4), FSSK (reference/fssk-v1.00).
-% - Tabela: MCU, przewód/bezprzewodowo, NKRO, ingerencja w obudowę, otwartość.
-% - Wniosek: brak bezprzewodowego drop-in z NKRO.
-\todo{Napisać.}
-
-\section{Platformy sprzętowe dla bezprzewodowych klawiatur}\label{sec:platformy}
-% NARRACJA (24.11): praca ma dwie warstwy, A) kontroler, B) ocena platformy Nordica na tle alternatyw.
-% - Dwie grupy: MCU z BLE i USB oraz zasilanie bateryjne (ładowarka, przetwornica, ochrona, pomiar baterii).
-% - Kryteria oceny definiowane TU, raz: pobór energii (uśpienie, aktywność), USB i BLE w jednym układzie,
-%   wsparcie w ZMK/Zephyr, wymagania RF i certyfikacja, dostępność i cena (JLC/LCSC), złożoność zasilania, wysiłek integracji.
-% - Kandydaci (propozycja Claude, DO POTWIERDZENIA przez jakuba): MCU: ESP32-S3, STM32WB55, nRF54L15, RP2040 + osobne radio;
-%   zasilanie: bq25895 + osobna przetwornica, AXP/MAX77 w jednym układzie, nPM1300.
-% - Każda liczba z datasheetu z numerem strony; bez zgadywania parametrów.
-\todo{Napisać.}
-
-\section{Łączność bezprzewodowa w klawiaturach}\label{sec:ble}
-% - BLE HID over GATT, interwał połączenia vs opóźnienie vs prąd; USB HID; dongle 2,4 GHz krótko.
-\todo{Napisać.}
-
-\section{Oprogramowanie klawiatur: QMK, ZMK}\label{sec:qmkzmk}
-% - QMK vs ZMK (Zephyr, BLE, devicetree, MIT); uzasadnienie wyboru: HD 'Firmware: ZMK na Zephyr 4.1'.
-\todo{Napisać.}
-
-% =========================================================================
-% ROZDZIAŁ 3. WYMAGANIA I KONCEPCJA SYSTEMU
-% =========================================================================
-\chapter{Wymagania i koncepcja systemu}\label{ch:wymagania}
-% Ok. 5-7 stron. Materiał: HD 'Założenia architektoniczne'.
-\begin{zawartosc}
-  \item Lista wymagań funkcjonalnych i niefunkcjonalnych w tabeli z numerami (weryfikowane w rozdz. 7).
-  \item Architektura systemu na schemacie blokowym: płytka główna (MB), daughterboard z USB-C (DB), dwie folie membrany, ogniwo Li-Po.
-  \item Wybór kluczowych układów (nRF52840, nPM1300) z porównaniem alternatyw i uzasadnieniem: bare chip zamiast modułu, PMIC zamiast osobnej ładowarki i regulatora.
-  \item Wstępne bilanse: liczba GPIO, budżet prądowy szyny 3,3 V, szacowany czas pracy z danych katalogowych.
-\end{zawartosc}
-
-\section{Wymagania funkcjonalne oraz niefunkcjonalne}\label{sec:wymagania}
-% - Tabela W1..Wn, każde wymaganie weryfikowane w sekcji 7.7.
-% - Funkcjonalne: BLE + USB HID, NKRO, ładowanie z USB-C, dioda statusu, SWD, raport baterii.
-% - Niefunkcjonalne: drop-in, czas pracy (wartość do ustalenia), produkcja JLC, koszt, rozszerzalność (J3).
-\todo{Napisać.}
-
-\section{Architektura systemu}\label{sec:architektura}
-% - Schemat blokowy: MB, DB, łącze 1x10, membrana (J4, J7), ogniwo (J2). Główny rysunek pracy.
-% - Podział na płytki i projekty KiCada (CL A2).
-\todo{Napisać.}
-
-\section{Wybór układów}\label{sec:wybor}
-% - MCU: nRF52840 bare chip vs moduł; tabela alternatyw.
-% - PMIC: nPM1300 vs ładowarka + LDO/buck; tabela alternatyw.
-% - Tabela porównawcza Nordic vs alternatywy po kryteriach z sec:platformy; oznaczać, co jest mierzone (rozdz. 7), a co tylko z karty.
-% - Wniosek wyboru: dlaczego dwa układy Nordica, a nie jeden układ plus osobna ładowarka.
-% - Ogniwo i złącze (CL A26, A27, P11).
-% - Budżet: GPIO (HD 'Przydział GPIO'), prąd szyny 3,3 V (HD 'Obciążenie szyny 3,3 V'), szacunek czasu pracy.
-\todo{Napisać.}
-
-% =========================================================================
-% ROZDZIAŁ 4. PROJEKT UKŁADU ELEKTRONICZNEGO
-% =========================================================================
-\chapter{Projekt układu elektronicznego}\label{ch:elektronika}
-% Ok. 18-22 stron. Rytm każdej sekcji: wymagania bloku -> wycinek schematu -> dobór elementów
-% -> obliczenia ze wzorem i referencją do datasheetu -> co weryfikuje rozdz. 7.
-\begin{zawartosc}
-  \item Zasilanie: nPM1300 (BUCK2 3,3 V, ładowarka CC/CV, LOADSW1, tryb Ship), ochrona przed odwrotną polaryzacją; ogniwo bez NTC (R13 0 Ω zamiast termistora) i konsekwencje tej decyzji.
-  \item Mikrokontroler nRF52840: konfiguracja zasilania, odsprzęganie, kwarce z obliczeniem pojemności obciążenia, programowanie SWD, przydział GPIO.
-  \item Tor radiowy: dopasowanie anteny, linia 50 Ω (CPWG) na wybranym stackupie, antena w obudowie ze stalową płytą.
-  \item Interfejsy: USB-C z zabezpieczeniami, łącze MB-DB, I2C, złącze rozszerzeń J3, dioda statusu.
-  \item Membrana FPC: matryca 6 x 17 col2row, folia ROW (2 warstwy, z diodami) i folia COL (1 warstwa) na oryginalnym spacerze, złącza J4/J7.
-  \item Projekt PCB (4 warstwy, rozmieszczenie, pętle prądowe, punkty pomiarowe) oraz BOM, koszt i produkcja w JLC (controller zamówiony 16.11, membrana 23.11).
-\end{zawartosc}
-
-\section{PMIC nPM1300}\label{sec:pmic}
-% Źródła: HD 'Blok PMIC: połączenia / dobrane elementy / obliczenia', 'Firmware: ustawienia startowe', CL P12, A15, A17.
-% Strony w \cite odnoszą się do nPM1300 PS v1.3 (4490_483, 2026-03-02).
-
-Blok zasilania realizuje cztery funkcje: zasilanie układu z portu USB albo z ogniwa Li-Po z~automatycznym przełączaniem źródła, ładowanie ogniwa, wytworzenie stabilizowanej szyny \qty{3,3}{V} dla mikrokontrolera oraz przełączane zasilanie diody statusu. Wszystkie te funkcje zapewnia jeden układ, nPM1300-QEAA (U2, obudowa QFN-32), sterowany z~nRF52840 przez magistralę I2C. Wycinek schematu pokazano na rys.~\ref{fig:pmic-schemat}, a pełny schemat w~załączniku~\ref{app:schemat}.
+IBM Model M SSK (\textit{Space Saving Keyboard}) to wariant z mechanizmem buckling spring~\cite{ibm-buckling-spring} bez bloku numerycznego, w którym nacisk klawisza za pomocą sprężyny zwiera styk na membranie. Membrana składa się z trzech warstw: dwóch folii PET ze ścieżkami przewodzącymi oraz separatora. Zespół folii i separatora kończy się dwoma ogonami (18 i 6 styków), które łączą go z płytką kontrolera. Oryginalny kontroler łączy się z komputerem przez protokół PS/2 (rys.~\ref{fig:modelm}). 
 
 \begin{figure}[htbp]
   \centering
-  \todo{Wstawić wycinek schematu: arkusz power, U2 z otoczeniem (L4, C27--C35, R10, R13, Q2, J2).}
-  \caption{Blok zasilania z~układem nPM1300 (arkusz \texttt{power} projektu \texttt{controller})}
-  \label{fig:pmic-schemat}
+  [todo: zdjęcie kontrolera]
+  \caption{Budowa klawiatury IBM Model M SSK}
+  \label{fig:modelm}
 \end{figure}
 
-Układ połączono według schematu referencyjnego producenta \cite[rys.~59, s.~161]{nordic-npm1300-ps}, ograniczonego do jednej przetwornicy. Najważniejsze ustawienia zebrano w~tab.~\ref{tab:pmic-param}.
+Do obsługi 88 przełączników stosuje się matrycę. Ścieżki układa się w wiersze i kolumny, a przełącznik zwiera wiersz z kolumną w miejscu ich skrzyżowania. Kontroler aktywuje kolejno kolumny i odczytuje wiersze, dzięki czemu używa znacznie mniej linii GPIO. W tym projekcie jest to matryca $6 \times 17$, co daje 23 linie GPIO zamiast 88.
 
-\begin{parametry}[Blok PMIC: przyjęte parametry]
-\centering\small
-\begin{tabularx}{\linewidth}{@{}lXl@{}}
-\toprule
-\textbf{Parametr} & \textbf{Wartość} & \textbf{Źródło ustawienia} \\
-\midrule
-BUCK1 & wyłączony & VSET1 do GND \\
-BUCK2 (VOUT2) & \qty{3,3}{V}, do \qty{200}{mA} & R10 \qty{470}{\kilo\ohm} na VSET2 \\
-Limit prądu VBUS & \qty{500}{mA} (domyślnie \qty{100}{mA}) & firmware \\
-Prąd ładowania & \qty{400}{mA} (sprzęt do \qty{800}{mA}) & firmware \\
-Napięcie końca ładowania & \qty{4,20}{V} & firmware \\
-Prąd końca ładowania & \qty{10}{\percent} prądu ładowania (\qty{40}{mA}) & firmware \\
-Limit prądu rozładowania & \qty{1}{A} & firmware \\
-Pomiar temperatury ogniwa & wyłączony (R13 \qty{0}{\ohm}) & sprzęt i firmware \\
-LOADSW1 & zasilanie diody WS2812B z~VSYS & GPIO1 \\
-LOADSW2, LDO, LED0--LED2 & nieużywane & -- \\
-\bottomrule
-\end{tabularx}
-\captionof{table}{Konfiguracja nPM1300 w~projekcie}\label{tab:pmic-param}
-\end{parametry}
+Matryca bez diod ma jednak wadę, widoczną już przy trzech jednocześnie naciśniętych klawiszach. Jeżeli są zwarte przełączniki w trzech rogach (rys.~\ref{fig:ghosting}), prąd z kolumny przy czwartym rogu może przepłynąć przez nie do wiersza, w którym czwarty przełącznik jest otwarty. Kontroler widzi wtedy zwarcie, którego nie ma, zjawisko to nazywa się ghosting \cite{qmk-matrix}. Aby uniknąć fałszywych znaków, kontroler musi taką kombinację zablokować i wtedy prawdziwe naciśnięcie zostaje zignorowane, co nazywa się masking.
 
-\subsection{Przetwornica BUCK2 i szyna 3,3 V}
+\begin{figure}[htbp]
+  \centering
+  [todo: Rysunek matryca 2x2, wersja bez diod i z diodami]
+  \caption{Ghosting w matrycy bez diod i jego eliminacja diodami}
+  \label{fig:ghosting}
+\end{figure}
 
-Napięcie startowe przetwornicy BUCK2 ustala rezystor na pinie VSET2, czytany raz przy włączeniu zasilania. Rezystancja z~zakresu \qtyrange{250}{500}{\kilo\ohm} daje \qty{3,3}{V} \cite[tab.~18, s.~50]{nordic-npm1300-ps}; zastosowano R10 = \qty{470}{\kilo\ohm}. Pin VSET1 zwarto do masy, co wyłącza BUCK1 \cite[tab.~17, s.~50]{nordic-npm1300-ps}. Dzięki temu szyna \qty{3,3}{V} pojawia się bez udziału oprogramowania: mikrokontroler startuje, zanim jakikolwiek rejestr PMIC zostanie zapisany. Firmware oznacza regulator jako \texttt{regulator-always-on}, żeby sterownik nie wyłączył zasilania własnego procesora.
+Dioda szeregowo z każdym przełącznikiem przepuszcza prąd tylko w jednym kierunku i usuwa ścieżkę zwrotną. Każde skrzyżowanie jest odczytywane niezależnie, a kontroler rozpoznaje dowolną kombinację naciśniętych klawiszy, czyli NKRO (\textit{N-Key Rollover}).
 
-Elementy zewnętrzne przetwornicy dobrano według wymagań z~tab.~19 i~20 \cite[s.~51]{nordic-npm1300-ps}:
-\begin{itemize}
-  \item L4: APH252010T2R2M, \qty{2,2}{\micro\henry} $\pm$\qty{20}{\percent}, $I_{sat} = \qty{3}{A}$, DCR \qty{70}{\milli\ohm} (wymaganie: DCR $\le$ \qty{400}{\milli\ohm}, $I_{sat} > \qty{350}{mA}$);
-  \item C29 (wyjście) oraz C30, C31 (wejście PVDD/VSYS): \qty{10}{\micro\farad} X5R \qty{25}{V} 0603. Wymagana pojemność efektywna to co najmniej \qty{4}{\micro\farad} przy napięciu pracy; przy kondensatorze \qty{25}{V} pracującym przy \qty{3,3}{V} warunek ten jest spełniony z~zapasem, ale wartość należy potwierdzić na krzywej DC-bias producenta.
-\end{itemize}
 
-\paragraph{Tętnienia prądu cewki.} Najgorszy przypadek to najwyższe napięcie wejściowe (zasilanie z~USB, $V_{IN} \approx \qty{5,0}{V}$) i pełne obciążenie \qty{200}{mA} w~trybie PWM o~częstotliwości $f_{SW} = \qty{3,6}{MHz}$ \cite[s.~52]{nordic-npm1300-ps}:
+\section{Oprogramowanie klawiatur i łączność}\label{sec:qmkzmk}
+
+Klawiatura zgłasza się komputerowi jako urządzenie HID (\textit{Human Interface Device}) i przesyła raporty z listą naciśniętych klawiszy \cite{usb-hid}. Raport w formacie \textit{boot keyboard}, rozpoznawany BIOS i UEFI, zawiera najwyżej sześć klawiszy \cite{usb-hid}, więc do NKRO potrzebny jest raport z osobnym bitem dla każdego klawisza, którego część BIOS i UEFI nie obsługuje. Raporty można przesyłać przewodowo przez USB HID, do czego nRF52840 ma kontroler USB 2.0 full speed \cite[s.~12]{nordic-nrf52840-ps}, albo bezprzewodowo przez Bluetooth Low Energy z profilem HID over GATT \cite{bt-hogp}.
+
+Najbardziej rozpowszechnionym otwartym oprogramowaniem do klawiatur jest QMK. W tej pracy wybrano ZMK, rozwijane z myślą o łączności bezprzewodowej. ZMK jest zbudowane na systemie Zephyr, który obsługuje nRF52840 i nPM1300, a konfigurację płytki opisuje się w drzewie urządzeń. ZMK domyślnie raportuje do sześciu klawiszy jednocześnie, a NKRO włącza się opcją konfiguracji \cite{zmk-docs,zephyr-docs}.
+
+\section{Dobór układów}\label{sec:platformy}
+
+Mikrokontroler musi łączyć interfejs USB i Bluetooth Low Energy w jednym układzie, mieć wystarczającą liczbę wyprowadzeń oraz być wspierany przez ZMK. nRF52840 spełnia te wymagania: ma kontroler USB 2.0 full speed, radio Bluetooth 5 i 48 wyprowadzeń ogólnego przeznaczenia \cite[s.~12]{nordic-nrf52840-ps}, a jego obsługa w Zephyrze i ZMK jest oficjalna. Układ ten jest wykorzystywany w płytkach nice!nano oraz XIAO BLE, oficjalnie wspieranych przez ZMK \cite{zmk-docs}. Alternatywy, takie jak STM32WB55 lub ESP32-S3, mają podobne możliwości, ale nie są oficjalnie wspierane przez ZMK \cite{zmk-docs}.
+
+Układ zasilania musi ładować ogniwo Li-Po z USB-C, wytwarzać napięcie \qty{3,3}{V} dla mikrokontrolera oraz wyłączać klawiaturę w czasie przechowywania. Do tego wybrano nPM1300, który zawiera ładowarkę liniową do \qty{800}{mA}, dwie przetwornice BUCK po \qty{200}{mA}, pomiar napięcia ogniwa, wykrywanie źródła zasilania oraz tryb Ship o poborze \qty{370}{nA} \cite[s.~ii, 16]{nordic-npm1300-ps}, więc cały tor zasilania mieści się w jednym układzie sterowanym przez I2C. Na początku projektu rozważano zestaw dwóch układów firmy Texas Instruments: ładowarkę liniową BQ25180 (do \qty{1}{A}, I2C) \cite{ti-bq25180} oraz przetwornicę TPS62840 \cite{ti-tps62840}. Takie rozwiązanie wymaga jednak dwóch układów zamiast jednego. Wybór układów jednego producenta ułatwił też projekt. Nordic udostępnia dla nRF52840 i~nPM1300 obszerną dokumentację, schematy referencyjne, a~obsługa obu układów jest dostępna w~systemie Zephyr \cite{nordic-nrf52840-ps,nordic-npm1300-ps,zephyr-docs}.
+
+
+
+
+
+
+\chapter{Założenia i koncepcja systemu}\label{ch:wymagania}
+
+\section{Założenia projektowe}\label{sec:wymagania}
+
+Założenia projektowe, przyjęte na podstawie celu pracy, zestawiono w~tab.~\ref{tab:zalozenia}. Dla każdego założenia podano wynikające z~niego rozwiązanie konstrukcyjne, a~weryfikację przedstawiono w~p.~\ref{sec:weryfikacja}.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Założenia projektowe}\label{tab:zalozenia}
+  \begin{tabularx}{\textwidth}{|l|X|X|}
+    \hline
+    Lp. & Założenie & Rozwiązanie \\
+    \hline
+    1 & Oryginalna obudowa i~mechanizm przełączników; plastikowe nity zastąpione śrubami (bolt-mod) & kształt płyty głównej, gniazdo USB-C w~otworze po złączu SDL, matryca na foliach FPC \\
+    \hline
+    2 & Praca jako klawiatura USB HID i~BLE & nRF52840, oprogramowanie ZMK \\
+    \hline
+    3 & NKRO bez klawiszy fantomowych & matryca z~diodą przy każdym przełączniku \\
+    \hline
+    4 & Zasilanie z~ogniwa Li-Po i ładowanie z gniazda USB-C & nPM1300, koszyk na ogniwo \\
+    \hline
+    5 & Raportowanie stanu naładowania ogniwa do komputera & pomiar napięcia w~nPM1300, moduł oprogramowania \\
+    \hline
+    6 & Ochrona złącza USB-C przed ESD, przepięciem i~zwarciem na VBUS & bezpiecznik F1, dioda TVS D1, układ ESD U3 \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\section{Architektura systemu}\label{sec:architektura}
+
+Układ kontrolera składa się z dwóch części (rys.~\ref{fig:architektura}). Płyta główna (MB) zawiera mikrokontroler nRF52840 z łączem radiowym, układ zasilania nPM1300, diodę statusu, przycisk RESET, złącze SWD oraz złącze rozszerzeń J3. Na wyłamywanym daughterboardzie (DB) znajduje się gniazdo USB-C z bezpiecznikiem PTC i zabezpieczeniem ESD. Obie części łączy listwa goldpin, przenosząca sygnały USB (D+, D$-$, CC1, CC2) i zasilanie. Podział na dwie części wynika z geometrii obudowy: gniazdo USB-C musi znaleźć się wysoko przy otworze w obudowie.
+
+Matrycę tworzą dwie folie FPC: wierszy i kolumn. Folie łączą się z MB przez złącza FFC J4 i J7. Ogniwo Li-Po jest podłączone do złącza J2 płyty głównej i jest zamocowane w koszyku przykręconym do PCB.
+
+\begin{figure}[htbp]
+  \centering
+  [todo:Schemat blokowy: DB (USB-C, PTC, ESD) $\to$ łącze 1$\times$10 $\to$ MB (nPM1300, nRF52840, antena, dioda, J3, J10 SWD) $\leftrightarrow$ J4/J7 $\leftrightarrow$ folie ROW i COL; ogniwo Li-Po przez J2.]
+  \caption{Architektura układu sterującego}\label{fig:architektura}
+\end{figure}
+
+Projekt w KiCadzie podzielono na cztery projekty. Projekt \texttt{controller} zawiera schematy płyty głównej i daughterboardu, projekt \texttt{membrane} wspólny schemat i obrys matrycy, a projekty \texttt{membrane-row} i \texttt{membrane-col} obie folie przygotowane do produkcji. Wspólna biblioteka \texttt{lib} dostarcza symbole i footprinty.
+
+
+\section{Bilans zasobów i zasilania}\label{sec:bilans}
+
+Wybór układów uzasadniono w p.~\ref{sec:platformy}. W tym podrozdziale sprawdzono, czy zasoby nRF52840 i układu zasilania wystarczają dla przyjętej architektury.
+
+
+\subsection*{Wyprowadzenia}
+
+Układ potrzebuje 29 linii sygnałowych: 17 kolumn i 6 wierszy matrycy, dwie linie magistrali I2C, przerwanie nPM1300, przerwanie ze złącza J3, sygnał włączający diodę i jej linię danych. nRF52840 ma 48 wyprowadzeń GPIO \cite[s.~12]{nordic-nrf52840-ps}, więc zapas wystarczył na wyprowadzenie RESET, wyjścia SWO i dwóch punktów testowych. Zasady przydziału wyprowadzeń podano w podp.~\ref{sec:mcu}.
+
+
+\subsection*{Szyna 3,3~V}
+
+Mikrokontroler jest zasilany z przetwornicy BUCK2 układu nPM1300, która może oddać \qty{200}{mA} \cite[s.~51]{nordic-npm1300-ps}. Największy pobór nRF52840 występuje przy nadawaniu z mocą \qty{+8}{dBm} i wynosi \qty{16,4}{mA} przy zasilaniu przez regulator DC/DC \cite[s.~61]{nordic-nrf52840-ps}, czyli około \qty{8}{\percent} wydajności przetwornicy. Dioda RGB jest zasilana z VSYS, a moduły na złączu J3 mogą korzystać z \qty{3,3}{V} lub z VSYS; ich pobór nie wchodzi do tego bilansu.
+
+
+\subsection*{Ogniwo}
+
+Zastosowano ogniwo Li-Po 603443 o pojemności \qty{950}{mAh} i wymiarach $6\times34\times43$\,mm z wbudowanym układem zabezpieczającym, które mieści się w drukowanym uchwycie. Do płytki dołącza je kabel z wtykiem Molex PicoBlade \qty{1,25}{mm}.
+
+
+\subsection*{Czas pracy} 
+
+[todo: Szacunek czasu pracy, kalkulator: ZMK Power Profiler na zmk.dev]
+
+
+\chapter{Projekt układu elektronicznego}\label{ch:elektronika}
+
+
+\section{Mikrokontroler nRF52840}\label{sec:mcu}
+
+[todo: FOTA SCHEMATU]
+
+\subsection*{Zasilanie i odsprzęganie}
+
+Mikrokontroler pracuje w konfiguracji z jedną szyną zasilania: piny VDD i VDDH są zwarte i połączone z szyną \qty{3,3}{V} z przetwornicy BUCK2 układu nPM1300, co pomija wewnętrzny regulator REG0 \cite[tab.~162, s.~598]{nordic-nrf52840-ps}. Wewnętrzna przetwornica REG1 została włączona (tryb DC/DC), wymaga ona filtra LC zgodnie ze schematem referencyjnym \cite[rys.~217, s.~599]{nordic-nrf52840-ps}. Piny regulatorów wewnętrznych odsprzęgnięto kondensatorami z tab.~163 \cite[s.~600]{nordic-nrf52840-ps}.
+
+\subsection*{Zegary}
+
+Standard BLE wymaga od zegara radia \qty{32}{MHz} dokładności $\pm\qty{40}{ppm}$ \cite[rozdz.~5.4.4.2, s.~99]{nordic-nrf52840-ps}. Zastosowany rezonator NDK NX2016SA ma tolerancję $\pm\qty{10}{ppm}$ i~stabilność temperaturową $\pm\qty{25}{ppm}$ \cite{ndk-nx2016sa}, czyli łącznie najwyżej $\pm\qty{35}{ppm}$. Jego nominalna pojemność obciążenia wynosi $C_L = \qty{8}{pF}$, a dobrane kondensatory mają \qty{12}{pF}. Pojemność widzianą przez rezonator oblicza się z równania:
+
+\begin{equation}
+  C_n' = C_n + C_{pcb} + C_{pin}, \qquad C_L = \frac{C_1' C_2'}{C_1' + C_2'}.
+\end{equation}
+\vspace{0.1cm}
+
+Pojemność pinu wynosi \qty{3}{pF} \cite[s.~99]{nordic-nrf52840-ps}, a pojemność ścieżek przyjęto szacunkowo na \qty{1}{pF}. Daje to $C_n' = 12 + 1 + 3 = \qty{16}{pF}$, a~stąd $C_L = \qty{8}{pF}$, czyli dokładnie wartość nominalną rezonatora.
+
+Rezonator \qty{32,768}{kHz} taktuje mikrokontroler w uśpieniu i odmierza odstępy między połączeniami BLE. Stos BLE wymaga dokładności $\pm\qty{500}{ppm}$ \cite[rozdz.~5.4.4.3, s.~100]{nordic-nrf52840-ps}. Zastosowany rezonator Epson ma nominalną pojemność obciążenia $C_L = \qty{9}{pF}$ i tolerancję $\pm\qty{20}{ppm}$. Z~kondensatorami \qty{12}{pF}, pojemnością ścieżek \qty{1}{pF} i pojemnością pinu \qty{4}{pF} \cite[s.~100]{nordic-nrf52840-ps} to samo równanie daje $C_L = \qty{8,5}{pF}$, tylko o \qty{0,5}{pF} mniej od nominału. Tolerancja rezonatora jest wielokrotnie mniejsza od wymaganych $\pm\qty{500}{ppm}$, a tak małe niedopasowanie pojemności tego nie zmienia.
+
+\subsection*{Tor RF}\label{sec:rf}
+
+Między pinem ANT mikrokontrolera a~złączem U.FL (J6) zastosowano filtr dopasowujący z~konfiguracji referencyjnej nr~7 producenta \cite[rozdz.~7.3.7, s.~602--604]{nordic-nrf52840-ps}. Obwód dopasowuje wyjście radia do \qty{50}{\ohm}. Dodatkowy stopień LC poprawia tłumienie harmonicznych przy mocy nadawania od \qty{5}{dBm} wzwyż a~producent zaleca ten wariant w~nowych projektach zamiast wcześniejszych dopasowań trójelementowych \cite[s.~589]{nordic-nrf52840-ps}. Wybrano go, ponieważ moc nadawania nie była ustalona na etapie projektu, a~zapas tłumienia harmonicznych pozwala ją później zwiększyć do \qty{8}{dBm} bez zmiany płytki. Kosztem jest jedna dodatkowa cewka. Wartości elementów przyjęto bez zmian z~konfiguracji referencyjnej.
+
+Ścieżka do złącza ma impedancję \qty{50}{\ohm}. Wykonano ją jako linię koplanarną z~masą (CPWG), z~płaszczyzną odniesienia na pierwszej warstwie wewnętrznej. Szerokość \qty{0,135}{mm} przy szczelinie \qty{0,25}{mm} do masy dobrano kalkulatorem impedancji producenta dla stosu JLC04121H-3313 \cite{jlc-stackup}. Przed produkcją producent przeliczył tor dla swojego procesu i~skorygował szerokość do \qty{0,147}{mm} przy szczelinie \qty{0,246}{mm}. Odstęp od tej płaszczyzny wynosi \qty{0,1}{mm} (p.~\ref{sec:pcb}), przez co każdy pad 0402 tworzy z nią dodatkową pojemność. Pod elementami dopasowania masę na tej warstwie wycięto, tak jak w projekcie referencyjnym.
+
+
+\subsection*{GPIO}\label{sec:gpio}
+
+Wyprowadzenia nRF52840 dzielą się na dwie grupy: standardowe, bez ograniczeń częstotliwości, oraz oznaczone w karcie jako \textit{low frequency I/O only}, które mogą przenosić tylko sygnały do \qty{10}{kHz} \cite[tab.~145, s.~579--580]{nordic-nrf52840-ps}. Magistrala I2C i linia danych diody RGB (\qty{800}{kb/s}) przekraczają ten limit, więc przydzielono im wyprowadzenia standardowe (tab.~\ref{tab:gpio}). Matryca jest skanowana z częstotliwością około \qty{1}{kHz}, więc jej linie mogą korzystać z wyprowadzeń wolnych.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Przydział wyprowadzeń nRF52840 poza matrycą}\label{tab:gpio}
+  \begin{tabular}{|l|l|l|}
+    \hline
+    Sygnał & Pin & Wyprowadzenie \\
+    \hline
+    SDA, SCL & P0.13, P0.14 & standardowe \\
+    \hline
+    LED\_EN & P0.15 & standardowe \\
+    \hline
+    RGB\_DIN & P0.16 & standardowe \\
+    \hline
+    PMIC\_INT & P0.17 & standardowe \\
+    \hline
+    RESET & P0.18 & dedykowane (nRESET) \\
+    \hline
+    SWO & P1.00 & dedykowane (SWO) \\
+    \hline
+    EXT\_INT & P1.02 & wolne \\
+    \hline
+  \end{tabular}
+\end{table}
+
+
+
+
+
+\newpage
+\section{Blok zasilania nPM1300}
+
+[todo: FOTA SCHEMATU]
+
+\subsection*{Przetwornica BUCK2 i szyna 3,3~V}
+
+Napięcie startowe przetwornicy BUCK2 ustala rezystor na pinie VSET2. Rezystancja z zakresu \qtyrange{250}{500}{\kilo\ohm} daje \qty{3,3}{V} \cite[tab.~18, s.~50]{nordic-npm1300-ps}; zastosowano \qty{470}{\kilo\ohm}. Pin VSET1 zwarto do masy, co wyłącza BUCK1 \cite[tab.~17, s.~50]{nordic-npm1300-ps}. W projekcie potrzebne jest tylko jedno napięcie, więc BUCK1 pozostaje wyłączony. Elementy zewnętrzne przetwornicy dobrano według wymagań z~tab.~19 i~20 (L4, \qty{2,2}{\micro\henry}~$\pm$\qty{20}{\percent}, $I_{sat} = \qty{3}{A}$, DCR \qty{70}{\milli\ohm}; C29--C31: \qty{10}{\micro\farad} X5R \qty{10}{V} 0603) \cite[s.~51]{nordic-npm1300-ps}.
+
+\subsection*{Tętnienia prądu cewki} 
+
+Prąd cewki przetwornicy waha się podczas cyklu przełączania i jego wartość szczytowa nie może przekroczyć prądu nasycenia cewki. Największe wahania występują przy zasilaniu z USB ($V_{IN} = \qty{5,0}{V}$) i pracy w trybie PWM z częstotliwością $f_{SW} = \qty{3,6}{MHz}$ \cite[s.~52]{nordic-npm1300-ps}:
 \begin{equation}
   \Delta I_L = \frac{V_{OUT}\left(1 - \dfrac{V_{OUT}}{V_{IN}}\right)}{L \cdot f_{SW}}
-  = \frac{3{,}3 \cdot \left(1 - \dfrac{3{,}3}{5{,}0}\right)}{\qty{2,2}{\micro\henry} \cdot \qty{3,6}{MHz}} = \qty{0,142}{A},
+  = \frac{3{,}3 \cdot \left(1 - \dfrac{3{,}3}{5{,}0}\right)}{\qty{2,2}{\micro\henry} \cdot \qty{3,6}{MHz}} = \qty{0,142}{A}.
 \end{equation}
+Przy pełnym obciążeniu \qty{200}{mA} prąd szczytowy wynosi $I_{L,pk} = I_{OUT} + \Delta I_L/2 = \qty{0,271}{A}$. Karta wymaga prądu nasycenia powyżej \qty{350}{mA} \cite[tab.~19, s.~51]{nordic-npm1300-ps}, a zastosowana cewka ma \qty{3}{A}, więc zapas jest ponad dziesięciokrotny.
+
+\subsection*{Zakres regulacji}
+
+Przetwornica utrzymuje \qty{3,3}{V}, dopóki VSYS przewyższa napięcie wyjściowe o~\qty{100}{mV} \cite[s.~51]{nordic-npm1300-ps}. Przy zasilaniu z~ogniwa VSYS jest połączone z~VBAT przez klucz ładowarki, więc regulacja trwa do $V_{BAT} \approx \qty{3,4}{V}$, a~poniżej tej wartości napięcie szyny podąża za napięciem ogniwa. Nie ogranicza to pracy mikrokontrolera, który działa od \qty{1,7}{V} \cite[s.~622]{nordic-nrf52840-ps}. Dolną granicę wyznacza nPM1300: gdy VSYS spadnie poniżej progu VSYSPOF, domyślnie \qty{2,7}{V}, układ odłącza VSYS \cite[s.~112--113]{nordic-npm1300-ps}. Próg ten ustawia się powyżej progu zabezpieczenia podnapięciowego ogniwa, więc system wyłącza się, zanim zadziała zabezpieczenie ogniwa.
+
+\subsection*{Ładowarka i ogniwo}
+
+[todo: moze fote dodac?]Ładowarka liniowa nPM1300 realizuje profil: ładowanie wstępne, stały prąd, stałe napięcie (CC/CV) \cite[rozdz.~6.2, s.~27]{nordic-npm1300-ps}. Prąd ładowania ustawia się w~zakresie \qtyrange{32}{800}{mA} \cite[s.~28]{nordic-npm1300-ps}. Ogniwo 603443 (\qty{950}{mAh}, \qty{4,2}{V}) ładowane jest prądem \qty{400}{mA}, czyli ok. \qty{0,4}{C}. Ogniwo nie ma termistora. W takim przypadku karta wymaga połączenia pinu NTC z~masą i~wyłączenia pomiaru temperatury ogniwa w~rejestrze \cite[s.~29, 40]{nordic-npm1300-ps}, dlatego wlutowano zworę R13~\qty{0}{\ohm}, a~oprogramowanie skonfigurowano na brak czujnika. Ochronę przed przegrzaniem musi wtedy zapewnić pakiet ogniwa, który powinien mieć bezpiecznik termiczny \cite[rozdz.~3.4, s.~13]{nordic-npm1300-ps}. Dla zastosowanego ogniwa nie udostępniono karty katalogowej, więc tego wymagania nie można potwierdzić. Ryzyko ogranicza mały prąd ładowania (\qty{0,4}{C}) i~PCM ogniwa.
+
+
+\subsection*{Ochrona przed odwrotną polaryzacją} 
+
+Między złączem J2 a pinem VBAT włączono tranzystor P-MOSFET Q2 (AO3401A). Przy poprawnej polaryzacji $V_{GS} \approx -V_{BAT}$ włącza kanał. Przy odwróconym ogniwie bramka jest dodatnia względem źródła, kanał pozostaje wyłączony. Dla rozładowanego ogniwa $V_{GS} \approx \qty{-3}{V}$, więc obowiązuje parametr z~karty $R_{DS(on)} \le \qty{85}{\milli\ohm}$ przy $V_{GS} = \qty{-2,5}{V}$ \cite{aos-ao3401a}. Spadek napięcia podczas ładowania przy prądzie \qty{400}{mA} wynosi:
+
 \begin{equation}
-  I_{L,pk} = I_{OUT} + \frac{\Delta I_L}{2} = \qty{0,200}{A} + \qty{0,071}{A} = \qty{0,271}{A}.
+  \Delta V_{Q2} = I_{CHG} \cdot R_{DS(on)} = \qty{0,4}{A} \cdot \qty{85}{\milli\ohm} = \qty{34}{mV}
 \end{equation}
-Przy indukcyjności na dolnej granicy tolerancji (\qty{1,76}{\micro\henry}) szczyt rośnie do \qty{0,289}{A}, czyli poniżej \qty{10}{\percent} prądu nasycenia L4 i poniżej wymaganych \qty{350}{mA}.
 
-\paragraph{Obciążenie szyny.} Szyna \qty{3,3}{V} zasila wyłącznie nRF52840, VDDIO układu nPM1300, rezystory podciągające I2C oraz moduły na złączu J3 (budżet \qty{100}{mA}, podrozdz.~\ref{sec:interfejsy}). Największy pobór samego mikrokontrolera to \qty{16,4}{mA} przy nadawaniu z~mocą \qty{+8}{dBm} i~regulatorem DC/DC \cite[s.~61]{nordic-nrf52840-ps}, czyli ok. \qty{8}{\percent} wydajności przetwornicy. Dioda RGB i ewentualny silnik haptyki są zasilane z~VSYS, poza tą szyną.
+Przy pracy z~ogniwa przez Q2 płynie prąd pobierany przez układ. Spadek napięcia przy maksymalnym poborze \qty{16,4}{mA} wynosi:
 
-W trybie AUTO przetwornica przechodzi w~tryb histerezowy poniżej ok. \qty{40}{mA} obciążenia, a wraca do PWM powyżej \qty{90}{mA} \cite[s.~52]{nordic-npm1300-ps}. Klawiatura prawie cały czas pracuje więc w~trybie histerezowym, w~którym tętnienia wyjściowe wynoszą do \qty{50}{mVpp} wobec \qty{5}{mVpp} w~PWM. Nie jest to problemem dla nRF52840, który ma własny regulator REG1, ale wartość tę należy uwzględnić przy pomiarze tętnień (test Z2).
-
-\paragraph{Zakres regulacji.} Przetwornica obniżająca utrzymuje \qty{3,3}{V}, dopóki VSYS przewyższa napięcie wyjściowe o~spadek $V_{DROP\_OUT}$ (\qty{100}{mV} przy obciążeniu \qty{1}{mA} \cite[s.~51]{nordic-npm1300-ps}). Przy pracy z~baterii VSYS jest połączone z~VBAT przez klucz ładowarki o~rezystancji \qty{160}{\milli\ohm} \cite[tab.~16, s.~34]{nordic-npm1300-ps}, na którym przy kilkunastu miliamperach odkłada się kilka miliwoltów. Regulacja trwa więc do $V_{BAT} \approx \qty{3,4}{V}$; poniżej napięcie szyny podąża za baterią. nRF52840 w~konfiguracji VDD = VDDH pracuje od \qty{1,7}{V}, więc układ działa aż do odcięcia przez PMIC. Ustawienie BUCK2 na \qty{3,0}{V} (\qty{150}{\kilo\ohm} na VSET2) utrzymałoby regulację w~całym zakresie rozładowania; pozostawiono \qty{3,3}{V}, bo ta sama szyna jest wyprowadzona na złącze rozszerzeń J3.
-
-\paragraph{Rozcięcie szyny do pomiarów.} Między wyjściem przetwornicy (\texttt{+3V3\_BUCK}: L4, C29, VDDIO, rezystory podciągające I2C, J3) a zasilaniem mikrokontrolera (\texttt{+3V3\_NRF}) umieszczono zworę R3 \qty{0}{\ohm} 0603. Po jej wylutowaniu można uruchomić przetwornicę bez obciążenia przez nRF52840 i zmierzyć prąd samego mikrokontrolera. Pin VOUT2 jest jednocześnie wejściem sprzężenia zwrotnego i~kondensator C29 zostaje przy nim po obu stronach zwory, więc rozcięcie nie wpływa na regulację. Szczegóły punktów pomiarowych opisano w~załączniku~\ref{app:tp}.
-
-\subsection{Wejście VBUS i detekcja źródła USB-C}
-
-Pin VBUS przyjmuje napięcie do \qty{22}{V} bez uszkodzenia \cite[tab.~4, s.~17]{nordic-npm1300-ps}, a powyżej $V_{BUSOVP} = \qty{5,5}{V}$ układ odłącza VBUS od systemu \cite[s.~20, tab.~9, s.~22]{nordic-npm1300-ps}; klawiatura pracuje wtedy z~baterii. Koordynację z~zabezpieczeniami na daughterboardzie (PTC, TVS) opisano w~podrozdz.~\ref{sec:interfejsy}.
-
-Linie CC1 i CC2 gniazda USB-C doprowadzono do nPM1300 bezpośrednio, bez zewnętrznych rezystorów \qty{5,1}{\kilo\ohm}: układ ma wewnętrzne rezystory $R_d = \qty{5,1}{\kilo\ohm}$ i komparatory oceniające wydajność źródła, a producent wymaga połączenia tych pinów wprost ze złączem \cite[rozdz.~6.1.3, s.~20; tab.~9, s.~22]{nordic-npm1300-ps}. Wyjście VBUSOUT (chronione napięcie VBUS) zasila pin VBUS mikrokontrolera, który dzięki temu wykrywa podłączenie kabla i uruchamia swój regulator USB.
-
-Domyślny limit prądu pobieranego z~VBUS wynosi \qty{100}{mA} \cite[s.~20; rejestr VBUSINILIMSTARTUP, s.~25]{nordic-npm1300-ps}. Firmware zapisuje przy starcie \qty{500}{mA}, bezpieczne dla każdego portu USB 2.0. Po odłączeniu kabla układ wraca do wartości z~rejestru VBUSINILIMSTARTUP \cite[s.~24]{nordic-npm1300-ps}, a ponieważ to właśnie ten rejestr zapisuje sterownik Zephyr, limit \qty{500}{mA} obowiązuje także po ponownym podłączeniu. Wynikają z~tego dwa ograniczenia:
-\begin{itemize}
-  \item do pierwszego uruchomienia firmware (np. przy pustym układzie albo w~bootloaderze bez obsługi PMIC) z~USB pobierane jest najwyżej \qty{100}{mA};
-  \item ładowanie prądem \qty{800}{mA}, na które zwymiarowano sprzęt, wymaga limitu VBUS powyżej \qty{800}{mA}, czyli źródła USB-C o~wydajności \qty{1,5}{A} lub \qty{3}{A} wykrytej na liniach CC i własnego modułu firmware, który odczyta wynik detekcji. Sterownik w~Zephyr~4.1 tego nie robi.
-\end{itemize}
-
-\subsection{Ładowarka i ogniwo}
-
-Ładowarka liniowa nPM1300 realizuje profil podtrzymanie -- stały prąd -- stałe napięcie (CC/CV) z~zakończeniem i ponownym ładowaniem \cite[rozdz.~6.2, s.~27]{nordic-npm1300-ps}. Prąd ładowania ustawia się w~zakresie \qtyrange{32}{800}{mA} co \qty{2}{mA} \cite[s.~28]{nordic-npm1300-ps}. Ogniwo innCraft 603443 (\qty{950}{mAh}, \qty{4,2}{V}, z~układem PCM) ładowane jest prądem \qty{400}{mA}, tj. ok. \qty{0,4}{C}. Wartość leży między ładowaniem standardowym \qty{0,2}{C} a~maksymalnym \qty{1}{C} z~karty ogniwa.\todo{Dodać kartę ogniwa 603443 do bibliografii i sprawdzić 0,2 C / 1 C / 0--45 °C.} Faza stałego prądu trwa najwyżej
 \begin{equation}
-  t_{CC} \le \frac{Q}{I_{CHG}} = \frac{\qty{950}{mAh}}{\qty{400}{mA}} \approx \qty{2,4}{h},
+  \Delta V_{Q2,max} = I_{max} \cdot R_{DS(on)} = \qty{16,4}{mA} \cdot \qty{85}{\milli\ohm} \approx \qty{1,4}{mV},
 \end{equation}
-więc pełne ładowanie razem z~fazą stałego napięcia mieści się w~limicie czasu ładowarki $t_{OUTCHARGE} = \qty{7}{h}$ \cite[tab.~16, s.~35]{nordic-npm1300-ps}. Rzeczywisty czas ładowania zostanie zmierzony w~teście Ł1.
 
-\paragraph{Straty cieplne.} Ładowarka liniowa rozprasza różnicę napięć między VSYS (przy zasilaniu z~USB ok. $V_{BUS}$) a~ogniwem. Najgorszy przypadek to $V_{BUS} = \qty{5,0}{V}$ i rozładowane ogniwo $V_{BAT} = \qty{3,0}{V}$. Dla rezystancji termicznej $R_{\theta JA} = \qty{24,2}{\celsius\per\watt}$ (JESD51-7, \cite[tab.~7, s.~18]{nordic-npm1300-ps}):
-\begin{equation}
-  P = (V_{BUS} - V_{BAT}) \cdot I_{CHG}, \qquad \Delta T = P \cdot R_{\theta JA}.
-\end{equation}
-Przy \qty{400}{mA} daje to \qty{0,8}{W} i przyrost temperatury ok. \qty{19}{K}, a przy \qty{800}{mA} \qty{1,6}{W} i ok. \qty{39}{K}. $R_{\theta JA}$ z~karty dotyczy płytki testowej JESD51-7, więc rzeczywisty przyrost na płytce controllera zostanie zmierzony (test Ł2). Niezależnie od tego ładowanie zatrzymuje się przy temperaturze struktury \qty{110}{\celsius} i wznawia przy \qty{100}{\celsius} \cite[tab.~16, s.~34--35]{nordic-npm1300-ps}.
+więc Q2 nie wpływa w znacznym stopniu na pracę układu.
 
-\paragraph{Brak termistora ogniwa.} Dostępne ogniwo 603443 ma tylko dwa przewody, bez termistora NTC. Pin NTC zwarto do masy zworą R13 \qty{0}{\ohm}, a w~firmware ustawiono \texttt{thermistor-ohms = 0}, co wyłącza pomiar temperatury ogniwa i regulację według JEITA \cite[rozdz.~6.2.4, s.~29]{nordic-npm1300-ps}. Złącze J2 pozostało trzypinowe (1: plus ogniwa, 2: NTC, 3: minus), więc ogniwo z~termistorem można podłączyć bez zmiany płytki, wylutowując R13.
 
-\begin{uwaga}[Konsekwencja braku NTC]
-Ładowarka nie kontroluje temperatury ogniwa (dopuszczalny zakres ładowania 0--\qty{45}{\celsius}). Producent nPM1300 wymaga, by pakiet bez termistora miał bezpiecznik termiczny \cite[rozdz.~3.4, s.~13]{nordic-npm1300-ps}; karta ogniwa 603443 go nie potwierdza. Ochronę zapewniają wtedy tylko układ PCM ogniwa, ograniczenie temperatury struktury nPM1300 i umiarkowany prąd ładowania \qty{0,4}{C}. W~prototypie jest to akceptowalne, w~wersji docelowej należy wrócić do ogniwa z~NTC.
-\end{uwaga}
+\subsection*{Sterowanie, przełącznik obciążenia i tryb Ship}
 
-\paragraph{Odcięcie przy rozładowaniu.} Domyślny próg wyłączenia systemu VSYSPOF wynosi \qty{2,7}{V} \cite[tab.~29, s.~114]{nordic-npm1300-ps}, a karta ogniwa podaje napięcie odcięcia \qty{3,0}{V}. Przy domyślnym progu ogniwo chroni dopiero jego układ PCM; podniesienie progu do \qty{3,0}{V} wymaga zapisu rejestru we własnym kodzie (rozdz.~\ref{ch:firmware}).
+Mikrokontroler steruje nPM1300 przez I2C \cite[rozdz.~7.6, s.~125]{nordic-npm1300-ps}, a interfejs układu (VDDIO) zasilono z szyny \texttt{+3V3\_BUCK}. Pin GPIO0 \texttt{PMIC\_INT} zgłasza przerwania \cite[rozdz.~6.6, s.~89--92]{nordic-npm1300-ps}, a GPIO1 \texttt{LED\_EN} włącza przełącznik LOADSW1. Przełącznik ten zasila diodę WS2812B. Nieużywany LOADSW2 zwarto do masy \cite[rys.~61, s.~162]{nordic-npm1300-ps}.
 
-\paragraph{Ochrona przed odwrotną polaryzacją.} Między złączem J2 a pinem VBAT włączono tranzystor P-MOSFET Q2 (AO3401A) z~drenem od strony złącza, źródłem do VBAT i bramką do masy. Przy poprawnej polaryzacji prąd początkowo płynie przez diodę podłożową, po czym $V_{GS} \approx -V_{BAT}$ włącza kanał. Przy odwróconym ogniwie bramka jest dodatnia względem źródła, kanał pozostaje wyłączony, a dioda podłożowa jest spolaryzowana zaporowo. Dla rozładowanego ogniwa $V_{GS} \approx \qty{-3}{V}$, więc obowiązuje parametr z~karty $R_{DS(on)} \le \qty{85}{\milli\ohm}$ przy $V_{GS} = \qty{-2,5}{V}$.\todo{Dodać kartę AO3401A do bibliografii.} Spadek napięcia wynosi
-\begin{equation}
-  \Delta V_{Q2} = I_{CHG} \cdot R_{DS(on)} = \qty{0,4}{A} \cdot \qty{0,085}{\ohm} = \qty{34}{mV}
-\end{equation}
-przy \qty{400}{mA} i \qty{68}{mV} przy \qty{800}{mA}. Ładowarka reguluje napięcie na pinie VBAT, a nie na ogniwie, więc ten spadek przesuwa przejście do fazy CV na wcześniej. Pod koniec ładowania prąd maleje do \qty{40}{mA} i spadek do ok. \qty{3}{mV}, więc ogniwo dochodzi do \qty{4,2}{V}. Wcześniej rozważany tranzystor PMZB350UPE (\qty{450}{\milli\ohm}) dawał \qty{0,18}{V} przy \qty{400}{mA}, co wyraźnie wydłużałoby ładowanie.
+W trybie Ship prąd pobierany z ogniwa spada do \qty{370}{nA} \cite[tab.~3, s.~16]{nordic-npm1300-ps}, co pozwala przechowywać klawiaturę bez rozładowania ogniwa. Pin SHPHLD został wyprowadzony tylko na punkt testowy, więc z trybu Ship wychodzi się przez podłączenie kabla USB \cite[rozdz.~7.4, s.~121]{nordic-npm1300-ps}.
 
-\subsection{Interfejs sterujący, przełącznik obciążenia i tryb Ship}
 
-nPM1300 jest sterowany przez I2C (TWI) pod adresem 7-bitowym \texttt{0x6B} \cite[rozdz.~7.6, s.~125]{nordic-npm1300-ps}. Magistrala ma rezystory podciągające \qty{4,7}{\kilo\ohm} (R11, R12), których dobór opisano w~podrozdz.~\ref{sec:interfejsy}. Pin VDDIO, zasilający interfejs TWI i GPIO układu, podłączono do wyjścia przetwornicy przed zworą R3 (\texttt{+3V3\_BUCK}), zgodnie z~zaleceniem producenta. Dzięki temu komunikacja z~PMIC działa także przy wylutowanej zworze, np. przy zasilaniu mikrokontrolera z~zewnętrznego źródła podczas pomiarów.
-
-Dwa piny GPIO nPM1300 łączą się z~mikrokontrolerem:
-\begin{itemize}
-  \item GPIO0 (pin 7) pracuje jako wyjście przerwania i zgłasza zdarzenia VBUS, detekcji CC i ładowarki \cite[rozdz.~6.6, s.~89--92]{nordic-npm1300-ps}; podłączony do P0.17 (\texttt{PMIC\_INT});
-  \item GPIO1 (pin 8) jest wejściem sterującym przełącznikiem LOADSW1 (\texttt{LED\_EN}); ZMK steruje nim jak zwykłym wyjściem GPIO w~module \texttt{zmk,ext-power-generic}.
-\end{itemize}
-LOADSW1 (wejście LSIN1 z~VSYS, wyjście LSOUT1 z~C33 \qty{1}{\micro\farad}) przenosi do \qty{100}{mA} \cite[tab.~22, s.~75]{nordic-npm1300-ps} i zasila diodę WS2812B-2020-V6. Dioda pobiera prąd także wtedy, gdy nie świeci, dlatego przy pracy z~baterii firmware może całkowicie odciąć jej zasilanie (test E3). Nieużywany przełącznik LOADSW2 ma wejście i wyjście zwarte do masy \cite[rys.~61, s.~162]{nordic-npm1300-ps}.
-
-Pin SHPHLD pozostawiono niepodłączony (wewnętrzny pull-up \qty{50}{\kilo\ohm} \cite[tab.~32, s.~122]{nordic-npm1300-ps}), wyprowadzony tylko na punkt testowy TP1. W~trybie Ship prąd pobierany z~ogniwa spada do \qty{370}{nA} \cite[tab.~3, s.~16]{nordic-npm1300-ps}. Bez przycisku na SHPHLD z~tego trybu wychodzi się wyłącznie przez podanie napięcia na VBUS \cite[rozdz.~7.4, s.~121]{nordic-npm1300-ps}, czyli podłączenie kabla USB. Tryb ten służy do przechowywania i transportu klawiatury, nie do codziennego usypiania.
-
-\subsection{Weryfikacja na prototypie}
-
-Założenia tego podrozdziału weryfikują testy opisane w~rozdz.~\ref{ch:badania}: Z1 (start BUCK2 bez obciążenia, \qty{3,3}{V} $\pm$\qty{5}{\percent}), Z2 i Z3 (tętnienia i sprawność przetwornicy), Z4 (odwrotna polaryzacja ogniwa i spadek na Q2), Z5 (LOADSW1), Z6 (prąd w~trybie Ship), Z7 (zakres regulacji przy rozładowaniu), Ł1 (profil i czas ładowania), Ł2 (temperatura nPM1300 przy \qty{400}{mA} i \qty{800}{mA}) oraz Ł3 (detekcja źródła i limit VBUS).
-
-\section{MCU nRF52840}\label{sec:mcu}
-% - Konfiguracja 5 (VDD = VDDH, REG1 DC/DC), odsprzęganie, HFXO/LFXO, SWD TC2030, RESET, SWO.
-% - Obliczenia: HD 'Obliczenia: obciążenie kwarców' (historia błędnego CL, CL M1).
-% - Przydział GPIO: HD 'Przydział GPIO', CL M7.
-\todo{Napisać.}
-
-\section{Tor RF}\label{sec:rf}
-% - Dopasowanie 4-elementowe z config 7, U.FL, antena w obudowie ze stalową płytą.
-% - CPWG 50 Ohm na JLC04121H-3313: 0,135/0,15 mm (CL A30, HD 'PCB: stackup'); L1 Murata (CL A19).
-\todo{Napisać.}
 
 \section{Interfejsy}\label{sec:interfejsy}
-% - USB-C bez 5,1k, ESD, koordynacja zabezpieczeń VBUS (HD).
-% - Łącze MB-DB 1x10 i pinout; I2C pull-upy (HD 'Obliczenie: pull-upy I2C').
-% - J3 (HD 'Smart features'), dioda WS2812B przez LOADSW1 (HD 'Dioda statusu').
-\todo{Napisać.}
+
+\subsection*{USB-C i zabezpieczenia}
+
+[todo: SCHEMAT]
+
+Gniazdo USB-C znajduje się na wyłamywanym daughterboardzie, razem z zabezpieczeniami. Bezpiecznik polimerowy F1 ogranicza prąd przy zwarciu, dioda TVS D1 chroni linię VBUS przed przepięciami, a układ U3 (TI TPD4E05U06) zabezpiecza przed wyładowaniami ESD linie D+, D$-$, CC1 i CC2. Linie CC1 i CC2 doprowadzono do nPM1300, który ma wbudowane rezystory \qty{5,1}{\kilo\ohm} wymagane przez standard USB-C i rozpoznaje na nich wydajność źródła \cite[rozdz.~6.1.3, s.~20]{nordic-npm1300-ps}. Bezpiecznik F1 przewodzi w~sposób ciągły \qty{1,1}{A} i~wyzwala przy \qty{2,2}{A}, a~dioda D1 ma napięcie pracy \qty{20}{V} i~napięcie ograniczania \qty{32,4}{V}. 
+
+Wszystkie elementy na linii VBUS wytrzymują co najmniej \qty{20}{V}, a nPM1300 powyżej \qty{5,5}{V} odłącza VBUS i urządzenie przechodzi na zasilanie z ogniwa \cite[tab.~4, s.~17; tab.~9, s.~22]{nordic-npm1300-ps}.
+
+\subsection*{Łącze płyty głównej z daughterboardem}
+
+Obie części łączy listwa goldpin 1$\times$10 o rastrze \qty{1}{mm}. Przenosi ona VBUS (dwa styki), masę (cztery styki), parę D+/D$-$ oraz linie CC1 i CC2. Daughterboard jest przykręcony do drukowanego uchwytu, a uchwyt do płyty głównej, więc siły od wtyczki nie obciążają lutów listwy.
+
+\subsection*{Złącze rozszerzeń J3}
+
+Złącze J3 (2$\times$3, raster \qty{1,27}{mm}) wyprowadza magistralę I2C, linię przerwania, napięcie \qty{3,3}{V} i nieregulowane VSYS dla możliwości przyszłej rozbudowy. [todo: brak GND (złącze ma 6 pinów)]
+
+\subsection*{Dioda statusu}
+
+Stan klawiatury sygnalizuje jedna dioda RGB WS2812B-2020 na płycie głównej, zasilana z VSYS przez przełącznik LOADSW1. Według karty dioda pobiera w~spoczynku najwyżej \qty{1}{\micro\ampere} \cite[s.~3]{worldsemi-ws2812b-2020}. Zamienniki z~serii WS2812 mogą pobierać w~spoczynku znacznie więcej, dlatego przełącznik pozwala oprogramowaniu całkowicie odłączyć diodę, niezależnie od zastosowanego egzemplarza.
+
+\subsection*{Programowanie i punkty pomiarowe}
+
+Złącze J10 na spodzie płyty głównej wyprowadza interfejs SWD (SWDIO, SWCLK), linię RESET (P0.18), wyjście SWO (P1.00), masę i~napięcie \qty{3,3}{V} jako odniesienie dla programatora. Służy do pierwszego wgrania programu rozruchowego; kolejne aktualizacje odbywają się przez USB (p.~\ref{sec:uf2}). Przycisk SW1 resetuje mikrokontroler. Zwora R3~\qty{0}{\ohm} łączy wyjście przetwornicy BUCK2 z~zasilaniem nRF52840; po jej wylutowaniu można uruchomić przetwornicę bez obciążenia albo zmierzyć prąd samego mikrokontrolera. Najważniejsze sygnały i~napięcia wyprowadzono na punkty testowe TP1--TP14.
+
 
 \section{Matryca klawiszy i membrana FPC}\label{sec:membrana}
-% - Matryca 6x17, col2row, dioda na klawisz, J4 (18) i J7 (6) (HD 'Złącza matrycy').
-% - Folia ROW 2L z diodami + folia COL 1L na oryginalnym spacerze (hardware/membrane, zamówione 23.11, production/membrane).
-\todo{Napisać.}
+
+[todo: zdjęcie lub render obu folii]
+
+Nowa matryca zachowuje układ oryginału, dwie folie rozdzielone oryginalnym separatorem. Folie wykonano jako elastyczne płytki FPC na podłożu poliimidowym o grubości \qty{25}{\micro m}, z wykończeniem ENIG. Obie mają wspólny obrys $373{,}4 \times 172{,}1$\,mm, a położenie styków dopasowano do otworów zmierzonych na oryginalnym separatorze.
+
+Folia wierszy (ROW) jest dwuwarstwowa, bo poza ścieżkami niesie 87 diod SOD-523. Diod jest o jedną mniej niż przełączników, bo klawisz Backspace ma dwa styki połączone równolegle na wspólnej diodzie, tak jak w oryginale. Folia kolumn (COL) jest jednowarstwowa i nie ma elementów. Styki obu folii leżą po stronie separatora, a katody diod są na liniach wierszy.
+
+Folie łączą się z płytą główną taśmami FFC przez złącza J4 i J7. Matryca zajmuje 23 styki; ostatni styk złącza J4 jest na płytce połączony z masą, a na folii pozostaje niepodłączony. 
+
 
 \section{Projekt PCB}\label{sec:pcb}
-% - Stackup 4L 1,2 mm (CL A24), rozmieszczenie, pętla BUCK2 i NT1 (CL A22), via-in-pad POFV (A18, A25).
-% - Reguły DRC (A29), TP i R3 (A15, A28), DB wyłamywany. Widoki warstw, render 3D.
-\todo{Napisać.}
 
-\section{BOM, koszt i produkcja}\label{sec:bom}
-% - JLC Basic vs Extended (HD 'BOM pod montaż JLC'), części lutowane ręcznie (U2, J3, J5).
-% - Zamówienie rev A (CL A31), tabela kosztów.
-\todo{Napisać.}
+[todo: widok warstw lub render 3D płytki]
 
-% =========================================================================
-% ROZDZIAŁ 5. KONSTRUKCJA MECHANICZNA I MONTAŻ
-% =========================================================================
+Płytkę zaprojektowano jako czterowarstwową o grubości \qty{1,2}{mm} w stosie warstw JLC04121H-3313 z kontrolą impedancji. Wierzchnią warstwę od pierwszej warstwy wewnętrznej oddziela prepreg 3313 o~grubości \qty{0,0994}{mm} i~przenikalności $\varepsilon_r = 4,1$ \cite{jlc-stackup}. Warstwa wierzchnia niesie elementy, tor radiowy i sygnały, pierwsza warstwa wewnętrzna jest ciągłą masą, druga rozprowadza zasilania VBUS, VSYS i \qty{3,3}{V}, a warstwa spodnia magistralę matrycy i I2C.
+
+Układ nRF52840 w obudowie aQFN73 ma pady o szerokości około \qty{0,275}{mm} w rastrze \qty{0,5}{mm}, więc wewnętrzny rząd wyprowadzeń poprowadzono przez przelotki w padach (otwór \qty{0,15}{mm}), tak jak w projekcie referencyjnym producenta. Przelotki te wypełniono żywicą i pokryto miedzią; otwarta przelotka w padzie odsysałaby lut podczas montażu. Masę przetwornicy BUCK2 zamknięto w jednym punkcie: masa mocy PVSS2 łączy się z masą płytki tylko przez zworę NT1 przy pinie układu, zgodnie ze schematem referencyjnym nPM1300 \cite[rys.~59, s.~161]{nordic-npm1300-ps}.
+
+Reguły projektowe przypisano do klas sieci (tab.~\ref{tab:netclass}). Tor radiowy ma węższą ścieżkę niż sygnały, bo jego szerokość wynika z~obliczenia impedancji (p.~\ref{sec:rf}). Kontrola reguł projektowych (DRC) przed zamówieniem nie wykazała naruszeń. Płytę główną i~daughterboard zaprojektowano na jednym panelu, a~daughterboard odłamuje się po montażu.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Klasy sieci i~reguły projektowe}\label{tab:netclass}
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    Klasa & Sieci & Szerokość ścieżki & Odstęp \\
+    \hline
+    Default & matryca, I2C, GPIO & \qty{0,15}{mm} & \qty{0,1}{mm} \\
+    \hline
+    Power & VBUS, VSYS, VBAT, \qty{3,3}{V} & \qty{0,25}{mm} & \qty{0,15}{mm} \\
+    \hline
+    USB & D+, D$-$ & \qty{0,16}{mm} & \qty{0,125}{mm} \\
+    \hline
+    RF\_50ohm & tor antenowy & \qty{0,135}{mm} & \qty{0,15}{mm} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\section{BOM i produkcja}\label{sec:bom}
+
+[todo: wygenerować BOM]
+
+Płytki wyprodukowano i~zmontowano w~JLCPCB w~pięciu egzemplarzach, w~stosie warstw z~kontrolą impedancji. Przed produkcją inżynierowie producenta przeliczyli tor radiowy dla swojego procesu i~skorygowali szerokość ścieżki z~\qty{0,135}{mm} na \qty{0,147}{mm} (p.~\ref{sec:rf}); zmianę zaakceptowano. Elementy dobierano w~miarę możliwości z~katalogu podstawowego JLC (\textit{Basic}). Z~katalogu rozszerzonego (\textit{Extended}) pochodzą układy scalone, złącza i~elementy bez odpowiednika w~katalogu podstawowym, a~także części, których zamiana zmieniłaby parametry ustalone w~projekcie referencyjnym, np. w~torze radiowym i~przy rezonatorach. Lista zawiera 33 pozycje, z~czego 20 pochodzi z~katalogu rozszerzonego. Układ nPM1300 nie był dostępny w~magazynie JLC, dlatego przylutowano go ręcznie, podobnie jak zworę R13 i~złącza wyłączone z~montażu fabrycznego. Folie matrycy zamówiono osobno, również w~JLCPCB.
+
+
+
+
+
 \chapter{Konstrukcja mechaniczna i montaż}\label{ch:mechanika}
-% Wersja skrócona, ok. 2-4 strony. Jeśli materiału za mało: przenieść do 4.8 'Integracja mechaniczna'.
-\begin{zawartosc}
-  \item Rozmieszczenie płytek w obudowie Model M na podstawie modelu w Onshape.
-  \item Mocowanie daughterboardu z gniazdem USB-C.
-  \item Drukowany koszyk ogniwa przykręcany do PCB.
-  \item Montaż nowej membrany na oryginalnym spacerze i bolt-mod.
-\end{zawartosc}
 
 \section{Umieszczenie w obudowie}\label{sec:obudowa}
-% - Model Onshape, położenie MB i DB, gniazdo USB. Zrzuty z Onshape.
-\todo{Napisać.}
+
+[todo: zrzut z Onshape: obudowa z płytką, DB i koszykiem]
+
+Płyta główna zajmuje miejsce oryginalnego kontrolera i łączy się z matrycą przez złącza J4 i J7, w które wchodzą taśmy FFC z ogonków folii. Daughterboard leży przy tylnej krawędzi obudowy, a gniazdo USB-C mieści się w oryginalnym otworze po złączu SDL, więc obudowa nie wymaga przeróbek. Wymiary prototypu zweryfikowano na modelu z~drukarki 3D.
 
 \section{Uchwyt daughterboardu}\label{sec:uchwytdb}
-% - Koncepcja; wykonanie po obronie.
-\todo{Napisać.}
 
-\section{Koszyk baterii}\label{sec:koszyk}
-% - Koncepcja v5 (bateria/koszyk-wymiary.md), otwory w PCB (CL A27).
-\todo{Napisać.}
+[todo: zdjęcie wydrukowanego uchwytu]
 
-\section{Montaż membrany i bolt-mod}\label{sec:boltmod}
-% - Procedura i stan.
-\todo{Napisać.}
+Daughterboard jest przykręcony do drukowanego uchwytu, a uchwyt do płyty głównej. Dzięki temu siły od wkładania i wyjmowania wtyczki przenosi uchwyt, a nie luty listwy goldpin łączącej obie płytki. Uchwyt wydrukowano z~PLA i~przykręcono śrubami M2$\times$10.
 
-% =========================================================================
-% ROZDZIAŁ 6. OPROGRAMOWANIE
-% =========================================================================
+\section{Koszyk ogniwa}\label{sec:koszyk}
+
+[todo: zdjęcie lub render koszyka]
+
+Ogniwo leży w koszyku przykręconym do płyty głównej. Koszyk mieści ogniwo $6 \times 34 \times 43$\,mm z układem zabezpieczającym, z zapasem na jego puchnięcie i piankę dociskową pod pokrywką. Krótkie boki koszyka są pełnymi blokami, przez które przechodzą cztery śruby M2$\times$10 wkręcane od spodu płyty głównej przez blok w pokrywkę. Przewód ogniwa wychodzi szczeliną w bloku po stronie złącza J2. Całość ma wysokość około \qty{10}{mm} nad płytką.
+
+\section{Montaż matrycy i bolt-mod}\label{sec:boltmod}
+
+W oryginalnej klawiaturze płyta z mechanizmem przełączników jest przymocowana do stalowej płyty plastikowymi nitami zgrzewanymi na gorąco. Aby wymienić matrycę, trzeba je usunąć oraz nawiercić otwory. Nity są zastąpione śrubami oraz nakrętkami. Zabieg ten, nazywany "Bolt-mod", jest jedyną inwazyjną zmianą w klawiaturze i jest dobrze opisany przez społeczność użytkowników Model M; w pracy wykonano go według poradnika \cite{boltmod-ssk}.
+
+Nowe folie układa się na oryginalnym separatorze w tej samej kolejności co oryginalne: folia kolumn, separator i folia wierszy na górze.
+
+
+
+
+
+
+
+
 \chapter{Oprogramowanie}\label{ch:firmware}
-% Ok. 5-7 stron. Repo zmk-config (CL F5): płytka ibm_m_ssk, boards/blonski3/ibm_m_ssk.
-\begin{zawartosc}
-  \item Firmware ZMK na Zephyrze 4.1: własna definicja płytki (HWMv2), devicetree, skanowanie matrycy col2row 17 x 6, tryby USB i BLE.
-  \item Obsługa nPM1300: parametry ładowania, regulator, LOADSW1, przerwanie; praca bez NTC.
-  \item Raportowanie stanu baterii i sterowanie diodą statusu.
-  \item Wgrywanie firmware'u (SWD, ewentualnie bootloader UF2) i sposób aktualizacji.
-\end{zawartosc}
 
-\section{ZMK na Zephyr 4.1}\label{sec:zmk}
-% - Definicja płytki HWMv2, devicetree, kscan col2row (piny CL M7), BLE + USB, NKRO.
-\todo{Napisać.}
+Klawiatura działa na gotowym, otwartym oprogramowaniu ZMK, opartym na systemie Zephyr. Wybrano je, bo obsługuje łączność Bluetooth Low Energy i układy zastosowane w projekcie (p.~\ref{sec:qmkzmk}). Oprogramowania nie pisano od podstaw. Przygotowano konfigurację opisującą płytkę, ustawiono parametry układu zasilania i dopisano jeden moduł, którego brakowało w ZMK.
 
-\section{Obsługa nPM1300}\label{sec:fwpmic}
-% - Ładowarka 400 mA / 4,20 V, limit VBUS 500 mA, BUCK2, NTC, LOADSW1, przerwanie (HD 'Ustawienia startowe').
-\todo{Napisać.}
+\section{Konfiguracja płytki}\label{sec:zmk}
 
-\section{Obsługa własnych modułów}\label{sec:moduly}
-% - Raport baterii, dioda statusu; zakres zależny od czasu.
-\todo{Napisać.}
+[todo: krotki fragment configu]
 
-\section{Bootloader UF2 i aktualizacje}\label{sec:uf2}
-% - Do 18.12 wgrywanie przez SWD; UF2 jako stan/kierunek rozwoju.
-\todo{Napisać.}
+Konfiguracja płytki informuje oprogramowanie, jak zbudowany jest sprzęt. Określa, do których wyprowadzeń mikrokontrolera podłączono kolumny oraz wiersze matrycy oraz pozostałe sygnały. Domyślnie ZMK zgłasza komputerowi najwyżej sześć jednocześnie wciśniętych klawiszy, dlatego w konfiguracji włączono tryb NKRO. Mapa klawiszy odpowiada oryginalnemu układowi klawiatury.
 
-% =========================================================================
-% ROZDZIAŁ 7. URUCHOMIENIE I BADANIA PROTOTYPU
-% =========================================================================
+Raport NKRO ma inny format niż raport w~protokole rozruchowym (\textit{boot protocol}), którego oczekuje BIOS lub UEFI \cite[dod.~B]{usb-hid}, dlatego klawiatura może nie działać w~ustawieniach BIOS. 
+\section{Zasilanie i stan ogniwa}\label{sec:fwpmic}
+
+Zephyr ma gotowe sterowniki układu nPM1300, więc jego parametry ustawia się w konfiguracji. Przyjęte wartości zebrano w tab.~\ref{tab:fwpmic}. Przetwornica zasilająca mikrokontroler jest stale włączona, bo jej wyłączenie odcięłoby zasilanie całego układu.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Ustawienia układu nPM1300 w oprogramowaniu}\label{tab:fwpmic}
+  \begin{tabular}{|l|l|}
+    \hline
+    Parametr & Wartość \\
+    \hline
+    Prąd ładowania & \qty{400}{mA} \\
+    \hline
+    Napięcie ładowania & \qty{4,2}{V} \\
+    \hline
+    Zakończenie ładowania & przy \qty{10}{\percent} prądu ładowania \\
+    \hline
+    Limit prądu pobieranego z USB & \qty{500}{mA} \\
+    \hline
+    Pomiar temperatury ogniwa & wyłączony (brak termistora) \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Układ nPM1300 rozpoznaje wydajność źródła na liniach CC, ale oprogramowanie z~tego nie korzysta: limit prądu z~VBUS ustawiono na stałe na \qty{500}{mA}, czyli wartość dostępną z~każdego portu USB~2.0.
+
+Sterownik nPM1300 w~systemie Zephyr podaje napięcie ogniwa w~innym kanale pomiarowym, niż odczytuje go ZMK. Dlatego dopisano krótki moduł, który odczytuje napięcie i przekazuje je dalej. Stan naładowania jest liczony liniowo z napięcia: \qty{3,45}{V} - \qty{0}{\percent}, a \qty{4,20}{V} - \qty{100}{\percent}. Producent oferuje dokładniejszy algorytm szacowania stanu naładowania, ale jest on częścią pakietu oprogramowania producenta (nRF Connect SDK), a nie ZMK, więc nie został wykorzystany.
+
+\section{Wgrywanie i aktualizacja}\label{sec:uf2}
+
+Nowy mikrokontroler nie zawiera żadnego programu, dlatego pierwszy raz wgrywa się przez złącze SWD (J10) program rozruchowy (\textit{bootloader}) obsługujący format UF2 \cite{adafruit-nrf52-bootloader, uf2}. Od tej chwili programator nie jest potrzebny. Po wejściu w~tryb aktualizacji, np. kombinacją klawiszy, klawiatura zgłasza się w~komputerze jako pamięć masowa USB, a~nową wersję oprogramowania wgrywa się, kopiując na nią jeden plik.
+
+
+
+
+
+
+
+
+
+
+
+
 \chapter{Uruchomienie i badania prototypu}\label{ch:badania}
-% Ok. 8-12 stron. Plan pomiarów: praca/plan-pracy.md sekcja 3 (9 pozycji).
-\begin{zawartosc}
-  \item Stanowisko pomiarowe, użyte przyrządy i metodyka.
-  \item Uruchamianie prototypu krok po kroku: lutowanie nPM1300, start przetwornicy bez MCU, pierwsze programowanie.
-  \item Pomiary zasilania i ładowania: napięcie i tętnienia 3,3 V, profil ładowania, wykrywanie źródła USB.
-  \item Radio: programowanie i debug, zasięg BLE w obudowie.
-  \item Funkcje klawiatury: wszystkie klawisze, NKRO i brak ghostingu na membranie.
-  \item Pobór prądu w stanach pracy i szacowany czas pracy na baterii; tabela weryfikacji wymagań z rozdz. 3.
-\end{zawartosc}
+
 
 \section{Stanowisko pomiarowe i metodyka}\label{sec:metodyka}
-% - Sprzęt, warunki (J-Link odłączony, J3 pusty, DIN niski), niepewności.
-\todo{Napisać.}
+
+[todo: zdjęcie stanowiska pomiarowego]
+[todo: napisac po pomiarach]
+
+-przygotowanie plytki pod pomiary
+-wykaz sprzetu
+-metodyka pomiarow
+-
 
 \section{Uruchamianie krok po kroku}\label{sec:uruchomienie}
-% - Lutowanie U2, Z1 (BUCK2 bez nRF, R3 wylutowany), R1 SWD, pierwszy firmware.
-\todo{Napisać.}
+
+[todo: napisac po pomiarach]
+
+-przylutowano nPM1300 na dwóch płytkach (0001, 0006) pastą lutowniczą Sn62Pb36Ag2 i gorącym powietrzem
+-sprawdzono połączenia wizualnie oraz miernikiem, brak zwarć szyn zasilania do masy
+-rozcięcie linii 3V3 (wylutowany R3), zasilacz 4,2 V na VBAT z Imax 50 mA
+-pierwsza weryfikacja przetwornicy, 3,314 V, pobór ok. 2 mA [todo: ustalić jaka dokladnosc pomiarow]
+-od strony nRF  1,63 V, zasilanie pasożytnicze przez rezystory podciągające I2C
+-wlutowano R3, układ wystartował poprawnie
+-pierwsze programowanie przez SWD (ST-LINK z płytki NUCLEO, OpenOCD), wgrano bootloader na obu płytkach
+-odczytana wersja nRF52840 to D0, wymaga kondensatora na DEC5, który w rev A nie jest wlutowany [todo: wlutować C9] [todo: DEC5 wymagany dla build code Dxx i starszych, nRF52840 PS s. 579]
 
 \section{Zasilanie i ładowanie}\label{sec:pomzasilanie}
-% - Z1, Z2, Z4b, Ł1, Ł3, Ł5.
-\todo{Napisać.}
+% - Uruchomienie przetwornicy, tętnienia 3,3 V, spadek na Q2, przełącznik diody, profil ładowania, limit prądu z USB.
+[todo: napisac po pomiarach]
 
 \section{Radio}\label{sec:pomradio}
 % - R1, R5 (RSSI w funkcji odległości, z płytą i bez).
-\todo{Napisać.}
+[todo: napisac po pomiarach]
 
 \section{Funkcje klawiatury}\label{sec:pomklawiatura}
-% - K1-K2 na membranie FPC (makieta, jeśli membrana nie dotrze na czas).
-\todo{Napisać.}
+% - Wciskanie wielu klawiszy naraz (ghosting, NKRO) na membranie FPC (makieta, jeśli membrana nie dotrze na czas).
+[todo: napisac po pomiarach]
 
 \section{Pobór energii i czas pracy}\label{sec:pomenergia}
-% - E1, E2.
-\todo{Napisać.}
+% - Pobór prądu w stanach pracy, czas pracy w scenariuszach użytkowania.
+[todo: napisac po pomiarach]
 
-\section{Weryfikacja wymagań}\label{sec:weryfikacja}
-% - Tabela W1..Wn -> test -> wynik -> spełnione/niespełnione.
-\todo{Napisać.}
+\section{Weryfikacja założeń}\label{sec:weryfikacja}
 
-\section{Ocena platformy Nordica}\label{sec:ocena}
+% - Tabela: założenie z tab. 3.1 -> jak sprawdzono -> gdzie -> wynik (spełnione/niespełnione).
+[todo: napisac po pomiarach]
+
+\section{Ocena platformy Nordic}\label{sec:ocena}
 % - Oparta na kryteriach z sec:platformy i na tym, co faktycznie wyszło w projekcie i pomiarach.
 % - Z projektu (już wiadomo): sterownik nPM1300 w Zephyr 4.1 bez detekcji CC i limitu VBUS; brak gotowego raportowania baterii
 %   nPM1300 w ZMK (potrzebny własny moduł); ładowanie bez NTC wymaga bezpiecznika w pakiecie (nPM1300 PS rozdz. 3.4);
 %   wygoda referencji i narzędzi (config 5/7, nPM1300 config 2).
-% - Z pomiarów: pobór prądu (E1), sprawność BUCK2 (Z3), ładowanie (Ł1, Ł2), zasięg BLE (R5).
-\todo{Napisać.}
+% - Z pomiarów: pobór prądu, sprawność BUCK2, ładowanie, zasięg BLE.
+[todo: napisac po pomiarach]
+
+
+
+
 
 % =========================================================================
 % ROZDZIAŁ 8. PODSUMOWANIE I WNIOSKI
 % =========================================================================
 \chapter{Podsumowanie i wnioski}\label{ch:podsumowanie}
-% Ok. 2-3 strony. Pisać na końcu.
-\begin{zawartosc}
-  \item Czy cel i wymagania zostały spełnione (odwołanie do tabeli z rozdz. 7).
-  \item Najważniejsze problemy napotkane w projekcie i jak je rozwiązano.
-  \item Ocena platformy Nordica na tle alternatyw: mocne i słabe strony, kiedy wybór byłby powtórzony.
-  \item Co poprawić w kolejnej wersji i kierunki rozwoju (moduły przez J3, rev B).
-\end{zawartosc}
+
+[todo: napisac po pomiarach]
 
 \section{Realizacja celu i wymagań}\label{sec:realizacja}
 % - Odwołanie do tabeli w sekcji 7.7.
-\todo{Napisać.}
+[todo: napisac po pomiarach]
 
 \section{Napotkane problemy}\label{sec:problemy}
-% - Błędny CL kwarcu (M1), odwrócony tranzystor ochronny, BUCK1 vs VSET, WS2812C niedostępna,
-% - R10 47k zamiast 470k w BOM, nPM1300 bez stanu w JLC, zmiany złącza ogniwa (A21, A26).
-\todo{Napisać.}
+% - Błędny CL kwarcu, odwrócony tranzystor ochronny, BUCK1 vs VSET, WS2812C niedostępna,
+% - R10 47k zamiast 470k w BOM, nPM1300 bez stanu w JLC, zmiany złącza ogniwa.
+[todo: napisac po pomiarach]
 
 \section{Wnioski z oceny platformy}\label{sec:wnioskiplatforma}
 % - Mocne i słabe strony Nordica (z sec:ocena), kiedy bym ją wybrał ponownie, a kiedy nie.
-\todo{Napisać.}
+[todo: napisac po pomiarach]
 
 \section{Rozwój projektu}\label{sec:rozwoj}
 % - Membrana i montaż w obudowie, UF2, moduły J3, dynamiczny limit VBUS z CC, rev B.
-\todo{Napisać.}
+[todo: napisac po pomiarach]
+
+
+
+
 
 % =========================================================================
 % LITERATURA, SPISY RYSUNKÓW I TABEL
 % =========================================================================
-\nocite{*} % tymczasowo: pokazuje całą bazę; usunąć, gdy pojawią się cytowania
+
 \printbibliography[heading=bibintoc,title={Literatura}]
 \listoffigures
 \listoftables
+
+
+
+
 
 % =========================================================================
 % ZAŁĄCZNIKI
 % =========================================================================
 \appendix
-% Załączniki. Schemat i widoki PCB jako PDF z KiCada (wstawiać przez \includegraphics lub pdfpages).
+
 \chapter{Schemat układu sterującego}\label{app:schemat}
-\todo{Wstawić PDF schematu controllera.}
+[todo: wstawic PDF schematu controllera.]
 
 \chapter{Widoki płytki PCB i stackup}\label{app:pcb}
-\todo{Wstawić widoki warstw.}
+[todo: wstawic widoki warstw.]
 
 \chapter{Wykaz elementów (BOM)}\label{app:bom}
-\todo{Tabela BOM.}
+[todo: tabela bom]
 
 \chapter{Konfiguracja ZMK}\label{app:zmk}
-\todo{Listingi devicetree.}
+[todo: devicetree i konfiguracja]
 
 \chapter{Punkty pomiarowe}\label{app:tp}
-\todo{Tabela TP i R3 (stan po A28).}
+[todo: tabela TP i R3]
 
 \end{document}
